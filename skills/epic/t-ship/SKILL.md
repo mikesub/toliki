@@ -6,7 +6,8 @@ description: Ship a local epic as one verified commit fast-forwarded onto local 
 Read the [shared contract](EPIC-CONTRACT.md). The user's invocation authorizes
 the commit, rebase, fast-forward of main and safe cleanup; do not ask for
 routine permission. Never publish or deploy, and do not launch reviewers or
-coders.
+coders; run within t-epic, hand a stale review or failed verification back to
+it.
 
 If `ship.md`, in the worktree or under `<main>/.epics/<title>/releases/`,
 records a commit that main already contains (`git -C <main> merge-base
@@ -15,11 +16,13 @@ locate the worktree and read `spec.md`, `code.md` and `review.md`. If there is
 no change, report that there is nothing to ship. If a rebase is in progress,
 continue with step 3.
 
-1. Review. Compare the current change key with `review.md`'s and handle a
-   missing or stale review as the contract requires. List the review's open
-   findings and unmet requirements and any open decisions in the handovers;
-   each needs the human's explicit acceptance, and `code.md` dispositions
-   never clear a finding.
+1. Review. Check that `review.md` holds a current review of the current change
+   key, as the contract defines one, and handle a missing or stale review as
+   the contract requires. List the review's open findings and unmet
+   requirements and any open decisions in the handovers; each needs the
+   human's explicit acceptance, and `code.md` dispositions
+   never clear a finding. Acceptances t-epic recorded from the human's triage
+   are such acceptances; do not ask again.
 2. Commit. If `git -C <worktree> status --porcelain --untracked-files=all`
    lists untracked files, stop and ask the human to stage, move or ignore
    them. Commit every tracked edit, which is exactly what the fingerprint

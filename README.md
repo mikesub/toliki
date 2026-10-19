@@ -2,11 +2,13 @@
 
 # toliki
 
-Five agent skills for a human-led coding workflow on your own machine. You
-drive each feature ("epic") through phases yourself — spec, optional
-architecture, code, independent review, ship — and the agent does the Git work
-with plain `git` commands the skills spell out. Works in any agent harness that
-loads `SKILL.md` skills; setup wires Claude Code and Codex.
+Six agent skills for a human-led coding workflow on your own machine. Each
+feature ("epic") goes through phases — spec, optional architecture, code,
+independent review, ship — and the agent does the Git work with plain `git`
+commands the skills spell out. Run the phases yourself, or run **t-epic** and
+stay in one session that stops for you only to approve the spec and to judge
+review findings. Works in any agent harness that loads `SKILL.md` skills; setup
+wires Claude Code and Codex, and t-epic needs a harness with subagents.
 
 ```text
 t-spec -> [t-architect] -> t-code -> t-review -> t-ship
@@ -14,9 +16,26 @@ t-spec -> [t-architect] -> t-code -> t-review -> t-ship
                              +- repairs -+
 ```
 
-No skill starts the next one. You read each handover, discuss it, and choose
-what happens next. See the [skills overview](skills/epic/README.md) and the
+No phase starts the next one. Run by hand, you read each handover and choose
+what happens next; t-epic does that sequencing for you. See the
+[skills overview](skills/epic/README.md) and the
 [shared contract](skills/epic/EPIC-CONTRACT.md) for the exact rules.
+
+## One session per epic
+
+`/t-epic` runs in the main checkout. You agree the spec with it and approve it;
+it chooses on its own whether the change needs an architecture phase. A
+subagent writes the code, the verification result and a one-page summary of
+the design as built. A fresh reviewer subagent, briefed with nothing but the
+epic and its worktree, reviews the change. The coder replies to each finding
+with evidence, and you triage the findings: fix, defer, accept or reject. The
+coder repairs what you chose, and a fresh reviewer checks only what the repair
+changed. Then t-epic ships.
+
+The review cannot loop by itself. There is one full review per epic. Later
+checks judge only the repair's own diff and carry everything else forward. You
+decide which findings matter, and after two code rounds t-epic stops and asks
+you.
 
 ## How an epic runs
 
@@ -45,7 +64,9 @@ the code it is about to land.
 Handovers live in the worktree's `.epics/<title>/` (excluded from Git) and are
 archived under the main checkout's `.epics/<title>/releases/<commit>/`. Other
 ignored files in the worktree are copied to `.epics/<title>/preserved/<commit>/`
-unless you confirm a project command recreates them.
+unless a project command or tool recreates them (dependencies, build output,
+caches) or they match the main checkout's copy; ship decides this itself and
+copies anything it is unsure of.
 Everything stays local: nothing is pushed, and no issue or PR is created.
 
 ## What it expects

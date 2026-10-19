@@ -19,8 +19,8 @@ SKILLS=""
 for dir in "$BUNDLE"/*/; do
   [[ -f "$dir/SKILL.md" ]] && SKILLS="${SKILLS:+$SKILLS }$(basename "$dir")"
 done
-if [[ "$SKILLS" == "t-architect t-code t-review t-ship t-spec" ]]; then
-  ok_test "the bundle holds the five t-* skills"
+if [[ "$SKILLS" == "t-architect t-code t-epic t-review t-ship t-spec" ]]; then
+  ok_test "the bundle holds the six t-* skills"
 else
   nok "unexpected skills: $SKILLS"
 fi
@@ -47,6 +47,28 @@ if grep -q 'one question at a time' "$BUNDLE/EPIC-CONTRACT.md" &&
   ok_test "the contract asks one question at a time through a question tool"
 else
   nok "the contract no longer asks one question at a time through a question tool"
+fi
+
+# t-epic keeps the builder out of its own session, briefs fresh reviewers with
+# nothing a builder wrote, gates delegation on the human's approval, proposes
+# only fix or defer at triage, and bounds code rounds instead of re-reviewing.
+E="$BUNDLE/t-epic/SKILL.md"
+missing=""
+for phrase in 't-architect or t-code in this session' 'never as a fork or copy of this conversation' \
+  'never pass a subagent' 'Every review' 'spec.approved.md' 'Delegate' 'nothing while `cmp` finds' \
+  'Propose only' 'fix or defer' 'Confirm separately each blocker or' 'allow two code rounds in all' \
+  'only when the spec moved since the last one, never to settle' \
+  'git -C <main> status --porcelain --untracked-files=all' 'After every review round, confirm' \
+  'Record the human'"'"'s disposition of every finding' 'repair check of the findings triaged as fix'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+for phrase in 'cannot reach the human' 'never messages another agent' 'does not inherit another'; do
+  grep -qF -- "$phrase" "$BUNDLE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "t-epic keeps its gates, reviewer briefs and round budget"
+else
+  nok "t-epic drifted:$missing"
 fi
 
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do

@@ -4,10 +4,12 @@ These rules apply to work on **Toliki itself**, not to every project it builds.
 Codex discovers this file natively; `CLAUDE.md` links here. Use relative
 Markdown links, never `@file` includes.
 
-Toliki is five local agent skills (`skills/epic/t-*`) for a human-led epic
-workflow, sharing one contract. The human chooses every phase; the agent does
-the Git work with the plain `git` commands the contract spells out. There is no
-orchestrator, helper script, daemon, host, database or npm dependency.
+Toliki is six local agent skills (`skills/epic/t-*`) for a human-led epic
+workflow, sharing one contract. Run by hand, the human chooses every phase;
+t-epic sequences them from one interactive session that stops for the human at
+spec approval and review triage. The agent does the Git work with the plain
+`git` commands the contract spells out. There is no orchestrator script, helper
+script, daemon, host, database or npm dependency.
 
 ## Read what the change touches
 
@@ -55,7 +57,9 @@ branches or PRs unless requested; readiness alone never authorizes publication.
 ## Review focus
 
 Prioritize false success on failure paths (stale-green verification, a review
-that still looks current after the change moved), unsafe cleanup of worktrees,
+that still looks current after the change moved, a scoped check passed off as a
+full review, an orchestrated flow that skips a human gate or leaks a builder's
+account to a reviewer), unsafe cleanup of worktrees,
 branches or ignored user data, lost work during ship's commit/rebase, git
 commands in the contract that do not do what the prose claims, setup that
 overwrites content it does not own, and tests that reach live

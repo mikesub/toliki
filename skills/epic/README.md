@@ -1,11 +1,13 @@
 # Local epic skills
 
-Five separate skills support a human-led local workflow in any agent harness
-that loads `SKILL.md` skills; Claude Code and Codex are wired by
-`./setup.sh`. There is no `epic` skill and no orchestrator: invoke one
-skill, inspect its output, discuss or refine it, then choose what to do next.
-Architecture is optional. Return to t-code for repairs; use a fresh session for
-independent review.
+Six skills support a human-led local workflow in any agent harness that loads
+`SKILL.md` skills; Claude Code and Codex are wired by `./setup.sh`. Run the
+five phase skills by hand: invoke one skill, inspect its output, discuss or
+refine it, then choose what to do next. Architecture is optional. Return to
+t-code for repairs; use a fresh session for independent review. Or run t-epic,
+which sequences the phases from one interactive session, delegates
+architecture, coding and review to subagents, and stops for you at spec
+approval and review triage.
 
 | Skill | Result |
 | --- | --- |
@@ -14,6 +16,7 @@ independent review.
 | [t-code](t-code/SKILL.md) | Implementation, actual verification, and `code.md` |
 | [t-review](t-review/SKILL.md) | Independent findings in `review.md` |
 | [t-ship](t-ship/SKILL.md) | One local commit on main, archived handovers, safe cleanup |
+| [t-epic](t-epic/SKILL.md) | All of the above from one session, with the human at spec approval and triage |
 
 The [shared contract](EPIC-CONTRACT.md) defines workspaces, handovers in
 `.epics/<title>/`, the git commands each phase uses, and the change fingerprint

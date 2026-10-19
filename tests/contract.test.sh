@@ -528,6 +528,180 @@ else
   nok "worktree removal or preservation did not behave as the contract assumes"
 fi
 
+# Cleanup decides ignored paths itself: it leaves out only what a command or
+# tool recreates, or what matches main's copy, and preserves anything else. A
+# .env copied from main matches by cmp and diff -r, while one edited in the
+# worktree no longer does and must be preserved.
+C="$BUNDLE/EPIC-CONTRACT.md"
+missing=""
+for phrase in 'decide each yourself, without asking' 'identical to the same path in `<main>`' \
+  'preserve it: a needless copy' 'each path left uncopied and why'; do
+  grep -qF -- "$phrase" "$C" || missing="$missing [$phrase]"
+done
+for stale in 'human confirm them' 'reproducible.md' 'confirmed reproducible'; do
+  grep -qF -- "$stale" "$C" && missing="$missing [stale: $stale]"
+done
+new_landing envmatch
+main="$TMP/envmatch/main" wt="$TMP/envmatch/wt"
+mkdir -p "$main/conf" "$wt/conf"
+printf 'TOKEN=main\n' >"$main/.env"
+printf 'a=1\n' >"$main/conf/local.ini"
+cp "$main/.env" "$wt/.env"
+cp "$main/conf/local.ini" "$wt/conf/local.ini"
+cmp -s "$wt/.env" "$main/.env" && diff -r "$wt/conf" "$main/conf" >/dev/null && same=1 || same=0
+printf 'TOKEN=edited in worktree\n' >"$wt/.env"
+cmp -s "$wt/.env" "$main/.env" && edited=same || edited=differs
+if [[ -z "$missing" && "$same" == 1 && "$edited" == differs ]]; then
+  ok_test "cleanup decides ignored paths itself and keeps what differs from main"
+else
+  nok "cleanup rule drifted:$missing (copied match $same, edited $edited)"
+fi
+
+# Saved review diffs: tee inside the contract's fingerprint command saves the
+# exact hashed bytes, hash-object --no-filters reproduces the key where
+# line-ending conversion makes a plain hash-object disagree, an edited copy no
+# longer matches, and a no-index diff of two saved diffs shows only the repair.
+C="$BUNDLE/EPIC-CONTRACT.md"
+if grep -qF '| tee <worktree>/.epics/<title>/reviewed.diff' "$C" &&
+  grep -qF 'hash-object --no-filters' "$C" && grep -qF 'reviewed-<fingerprint>.diff' "$C" &&
+  grep -qF 'git diff --no-index <older> <newer>' "$C"; then
+  ok_test "the contract saves each reviewed diff and checks it with --no-filters"
+else
+  nok "the contract lost the saved review diff, its check or the delta command"
+fi
+save_fingerprint() { local WT="$1" OUT="$2"; eval "${FINGERPRINT%| git*}| tee \"\$OUT\" | git -C \"\$WT\" hash-object --stdin"; }
+
+repo="$(new_epic saved)"
+printf 'one\r\ntwo\r\n' >"$repo/app.txt"
+git -C "$repo" -c core.autocrlf=false add app.txt
+git -C "$repo" config core.autocrlf true
+saved="$repo/.epics/demo/reviewed.diff"
+key="$(save_fingerprint "$repo" "$saved")"
+if [[ "$key" != "$EMPTY" && "$key" == "$(fingerprint "$repo")" &&
+  "$(git -C "$repo" hash-object --no-filters "$saved")" == "$key" ]]; then
+  ok_test "a saved review diff hashes to its key with --no-filters"
+else
+  nok "a saved review diff does not hash to its key with --no-filters"
+fi
+if [[ "$(git -C "$repo" hash-object "$saved" 2>/dev/null)" != "$key" ]]; then
+  ok_test "line-ending conversion changes a plain hash-object of the saved diff"
+else
+  nok "a plain hash-object matched, so the --no-filters case is untested"
+fi
+cp "$saved" "$TMP/edited.diff"
+printf ' \n' >>"$TMP/edited.diff"
+if [[ "$(git -C "$repo" hash-object --no-filters "$TMP/edited.diff")" != "$key" ]]; then
+  ok_test "an edited saved diff no longer matches its key"
+else
+  nok "an edited saved diff still matched its key"
+fi
+
+repo="$(new_epic delta)"
+printf 'other\n' >"$repo/other.txt"
+git -C "$repo" add other.txt
+git -C "$repo" commit -qm 'add other'
+git -C "$repo" branch -qf main HEAD
+printf 'two\n' >"$repo/app.txt"
+printf 'untouched by repair\n' >"$repo/other.txt"
+first="$repo/.epics/demo/first.diff" second="$repo/.epics/demo/second.diff"
+save_fingerprint "$repo" "$first" >/dev/null
+printf 'repaired\n' >"$repo/app.txt"
+save_fingerprint "$repo" "$second" >/dev/null
+rc=0
+delta="$(git -C "$repo" diff --no-index "$first" "$second")" || rc=$?
+changed="$(printf '%s\n' "$delta" | grep -E '^[-+]' | grep -vE '^(---|\+\+\+) ' || true)"
+if [[ "$rc" == 1 && "$changed" == *repaired* && "$changed" != *untouched* ]]; then
+  ok_test "the delta of two saved diffs shows the repair and not the untouched file"
+else
+  nok "the saved-diff delta exited $rc or showed the wrong lines: $changed"
+fi
+
+# Stop case: a missing saved diff makes the delta exit 1 with nothing on
+# stdout, exactly like a real difference, so only checking the file first
+# keeps a check from judging an empty delta.
+rc=0
+missing_delta="$(git -C "$repo" diff --no-index "$repo/.epics/demo/gone.diff" "$second" 2>/dev/null)" || rc=$?
+if [[ "$rc" == 1 && -z "$missing_delta" ]] &&
+  ! git -C "$repo" hash-object --no-filters "$repo/.epics/demo/gone.diff" >/dev/null 2>&1 &&
+  grep -qF 'a missing file' "$C" && grep -qF 'round in that chain has a saved diff that hashes' "$C" &&
+  grep -qF 'both that round'"'"'s' "$BUNDLE/t-review/SKILL.md"; then
+  ok_test "a missing saved diff looks like an empty delta, so the file check comes first"
+else
+  nok "the missing saved diff case is unguarded or behaves differently (rc $rc)"
+fi
+
+# Rebase check: after a clean rebase in which main edited an epic file, the key
+# moves, and the diff from the old round's base to main over the change's
+# files shows main's edit there but not main's unrelated edits.
+main="$TMP/rebasecheck/main" wt="$TMP/rebasecheck/wt"
+git init -q "$main"
+printf '1\n2\n3\n4\n5\n6\n' >"$main/app.txt"
+printf 'u\n' >"$main/unrelated.txt"
+git -C "$main" add .
+git -C "$main" commit -qm base
+git -C "$main" worktree add -q -b epic/demo "$wt" main
+printf '1\n2\n3\n4\n5\nepic\n' >"$wt/app.txt"
+git -C "$wt" commit -qam epic
+old_base="$(git -C "$wt" merge-base main HEAD)"
+before="$(fingerprint "$wt")"
+printf 'main edit\n2\n3\n4\n5\n6\n' >"$main/app.txt"
+printf 'unrelated edit\n' >"$main/unrelated.txt"
+git -C "$main" commit -qam 'main moves'
+git -C "$wt" rebase -q --no-autostash main >/dev/null 2>&1
+files="$(git -C "$wt" diff --name-only "$(git -C "$wt" merge-base main HEAD)")"
+main_side="$(git -C "$wt" diff "$old_base" main -- $files)"
+if [[ "$(fingerprint "$wt")" != "$before" && "$files" == app.txt &&
+  "$main_side" == *'main edit'* && "$main_side" != *unrelated* ]] &&
+  grep -qF 'diff <that base>' "$BUNDLE/t-review/SKILL.md" && grep -qF '`Base:`' "$BUNDLE/t-review/SKILL.md"; then
+  ok_test "a rebase check sees main's edits to the change's files since the old base"
+else
+  nok "the rebase check command missed main's edit or showed unrelated files"
+fi
+
+# Main checkout guard: a second edit to an already modified file leaves status
+# unchanged, while the hash of the diff against HEAD moves.
+main="$TMP/guard"
+git init -q "$main"
+printf 'a\n' >"$main/f.txt"
+git -C "$main" add f.txt
+git -C "$main" commit -qm base
+main_state() {
+  git -C "$1" status --porcelain --untracked-files=all
+  git -C "$1" diff --binary --no-ext-diff --no-textconv HEAD | git -C "$1" hash-object --stdin
+}
+printf 'b\n' >"$main/f.txt"
+status_before="$(git -C "$main" status --porcelain --untracked-files=all)" state_before="$(main_state "$main")"
+printf 'c\n' >"$main/f.txt"
+if [[ "$(git -C "$main" status --porcelain --untracked-files=all)" == "$status_before" &&
+  "$(main_state "$main")" != "$state_before" ]] &&
+  grep -qF 'git -C <main> diff --binary --no-ext-diff --no-textconv HEAD' "$BUNDLE/t-epic/SKILL.md"; then
+  ok_test "t-epic's main checkout guard catches a second edit that status misses"
+else
+  nok "the main checkout guard misses a second edit to a modified file"
+fi
+
+# Review chain: a check covers only its delta, so it is current only when its
+# From key continues the previous round back to a full review, and carried
+# acceptances follow it. Review never reads the builder's summary.
+missing=""
+R="$BUNDLE/t-review/SKILL.md"
+for phrase in 'back to a full review' 'only that unbroken chain' 'lists it as carried' \
+  'cd <worktree> && <command>' '`cd <worktree> &&`'; do
+  grep -qF -- "$phrase" "$C" || missing="$missing [contract: $phrase]"
+done
+for phrase in 'must be the change key of the last round' 'From: <its From key>' \
+  'Do not widen the check' 'never from your memory' 'list every other open finding as carried'; do
+  grep -qiF -- "$phrase" "$R" || missing="$missing [t-review: $phrase]"
+done
+grep -A1 'Do not read' "$R" | grep -qF '`summary.md`' || missing="$missing [t-review reads summary]"
+grep -qF 'at most one page' "$BUNDLE/t-code/SKILL.md" || missing="$missing [t-code summary]"
+grep -qF 'do not ask again' "$BUNDLE/t-ship/SKILL.md" || missing="$missing [t-ship triage]"
+if [[ -z "$missing" ]]; then
+  ok_test "checks chain to a full review, and review never reads the summary"
+else
+  nok "review chain drifted:$missing"
+fi
+
 if [[ $FAIL -eq 0 ]]; then
   printf '%d assertions passed\n' "$PASS"
   exit 0

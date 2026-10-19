@@ -4,7 +4,8 @@ description: Discuss and refine a local feature specification with the human, sa
 ---
 
 Read the [shared contract](EPIC-CONTRACT.md) before acting. This is the first
-skill of the local epic workflow; the user chooses every later phase.
+skill of the local epic workflow; the user, or t-epic once the user approves
+the spec, chooses every later phase.
 
 Understand the problem and intended scope. Inspect the relevant existing code
 read-only so requirements describe real behavior and constraints. Ask about
@@ -29,4 +30,5 @@ command, agree it with the human and record it in `spec.md`.
 Present the result for the human to inspect and discuss. Apply requested
 refinements to `spec.md`. Report the spec and worktree paths and any remaining
 decisions. Do not design, implement, or invoke another skill. The human can open
-that worktree in a new agent session for t-architect or t-code when ready.
+that worktree in a new agent session for t-architect or t-code when ready; run
+within t-epic, return to its approval step instead.

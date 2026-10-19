@@ -25,5 +25,8 @@ to justify the phase. Requirements ambiguities belong with the human, not an
 unannounced architectural interpretation.
 
 Present the design, discuss it, and update the architecture with agreed changes.
-Record which choices were agreed and which remain proposals. Stop after the
-handover; do not implement or launch t-code.
+Record which choices were agreed and which remain proposals. Delegated by
+t-epic, settle the design choices yourself instead, recording each with its
+reason as the architect's decision, and return only requirement questions,
+since those belong to the human. Stop after the handover; do not implement or
+launch t-code.
