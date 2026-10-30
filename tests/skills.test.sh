@@ -71,6 +71,23 @@ else
   nok "t-epic drifted:$missing"
 fi
 
+# A harness may refuse a subagent's report-like file, so a delegated coder
+# returns its summary as text and t-epic saves it, at code and at repair.
+missing=""
+grep -qF 'Delegated by t-epic, do not write the file' "$BUNDLE/t-code/SKILL.md" ||
+  missing="$missing [t-code: returns the summary]"
+for phrase in 'save that text unchanged as `.epics/<title>/summary.md`' 'save a summary it' \
+  'and saving the coder'"'"'s summary'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -qF 't-epic saves that text unchanged as `summary.md`' "$BUNDLE/EPIC-CONTRACT.md" ||
+  missing="$missing [contract: t-epic saves the summary]"
+if [[ -z "$missing" ]]; then
+  ok_test "a delegated coder returns its summary and t-epic saves it"
+else
+  nok "the delegated summary drifted:$missing"
+fi
+
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
   if grep -qi -e codex -e claude "$file"; then
     nok "${file#"$ROOT/"} names a specific harness"

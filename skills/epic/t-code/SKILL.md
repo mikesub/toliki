@@ -53,5 +53,7 @@ Write `summary.md` for the human who judges review findings: at most one page
 on the design as built, giving the approach, the key decisions and trade-offs
 (the architect's included, and any deviation from `architecture.md`), the main
 components and contracts touched, and the risks and known limitations. Leave
-out file-by-file detail. Update it when a repair changes any of these. Report
-the handovers and stop; do not invoke t-review, commit, or t-ship.
+out file-by-file detail. Update it when a repair changes any of these.
+Delegated by t-epic, do not write the file: put the summary's full text in
+your final report each time you would write or update it, and t-epic saves it.
+Report the handovers and stop; do not invoke t-review, commit, or t-ship.

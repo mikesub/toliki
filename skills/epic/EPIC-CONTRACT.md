@@ -29,7 +29,10 @@ Where its skill says to ask or discuss, it stops and returns each question with
 its recommended answer to t-epic, which asks the human, records the answer in
 the owning handover and resumes it. It returns only its status, change key,
 verification result and questions, since the details belong in its handover,
-and it never messages another agent.
+and it never messages another agent. The one exception is the delegated
+coder's summary: some harnesses refuse a file a subagent writes as a report,
+so the coder returns the summary's full text in its final report instead of
+writing `summary.md`, and t-epic saves that text unchanged as `summary.md`.
 
 Each skill acts directly in the current agent session or subagent, whichever
 harness runs it. Outside t-epic, subagents are optional when the user
@@ -136,7 +139,7 @@ blocks shipping: fix it in this epic with a spec change, or land a fix first.
 | `spec.md` | spec: requirements, clarifications, accepted scope and deferrals; under t-epic, the human's approval, with the approved copy in `spec.approved.md` |
 | `architecture.md` | architect: optional design, files or modules, contracts, open decisions |
 | `code.md` | code: implementation, verification, replies to findings, repair dispositions, outstanding work |
-| `summary.md` | code: at most one page on the design as built, for the human judging findings |
+| `summary.md` | code: at most one page on the design as built, for the human judging findings; under t-epic, the coder returns its text and t-epic saves it unchanged |
 | `review.md` | review: one round per review with its mode and change keys, findings and unmet requirements |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
 | `ship.md` | ship: acceptances with the change key each covers, including those t-epic records from the human's triage, the landed commit and its verification, the ignored paths left uncopied and why |

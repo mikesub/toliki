@@ -7,8 +7,8 @@ Read the [shared contract](EPIC-CONTRACT.md). This session is the only one that
 talks to the human. Run t-spec and t-ship here, since they need the human and
 Git; delegate t-architect, t-code and t-review to subagents. Never run
 t-architect or t-code in this session or edit the epic's files yourself, apart
-from resolving rebase conflicts as t-ship does, so the reviewers you launch
-stay independent. The human's invocation authorizes every step below, shipping
+from resolving rebase conflicts as t-ship does and saving the coder's summary,
+so the reviewers you launch stay independent. The human's invocation authorizes every step below, shipping
 included once its gates hold; do not ask routine permission. Keep the human
 posted in one line: what runs now and when you will need them next.
 
@@ -59,9 +59,11 @@ Otherwise the round is void; tell the human and ask whether to run it again.
    two differ.
 2. Architect, when routed. Delegate t-architect. It decides the design itself
    and returns only requirement questions.
-3. Code. Delegate t-code to the coder. Before review, the change key you
-   compute must equal the one `code.md` records with verification exit status
-   0, and `summary.md` must exist. Otherwise resume the coder once to finish,
+3. Code. Delegate t-code to the coder. It returns its summary in its final
+   report; save that text unchanged as `.epics/<title>/summary.md`, replacing
+   any earlier one. Before review, the change key you compute must equal the
+   one `code.md` records with verification exit status 0, and `summary.md`
+   must exist. Otherwise resume the coder once to finish,
    then take the evidence to the human. A coder that stops after its two
    repair attempts or on a red baseline also goes to the human.
 4. Review. Launch a reviewer for a full review. With no open findings, go to
@@ -79,8 +81,8 @@ Otherwise the round is void; tell the human and ask whether to run it again.
    their answer leaves out. Record the human's disposition of every finding in
    `ship.md` with its ID, the change key and their words; those not being
    fixed are acceptances. With nothing to fix, go to step 8.
-7. Repair. Resume the coder with the finding IDs to fix and check its result as
-   in step 3. Then launch a reviewer for a repair check from the last round's
+7. Repair. Resume the coder with the finding IDs to fix, save a summary it
+   returns and check its result as in step 3. Then launch a reviewer for a repair check from the last round's
    change key with those IDs. When every repaired finding is resolved, nothing
    new is reported and every other open finding is carried, go to step 8;
    otherwise triage what the check reports (step 6) and repair again.

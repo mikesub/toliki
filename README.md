@@ -25,8 +25,8 @@ what happens next; t-epic does that sequencing for you. See the
 
 `/t-epic` runs in the main checkout. You agree the spec with it and approve it;
 it chooses on its own whether the change needs an architecture phase. A
-subagent writes the code, the verification result and a one-page summary of
-the design as built. A fresh reviewer subagent, briefed with nothing but the
+subagent writes the code and the verification result, and returns a one-page
+summary of the design as built, which t-epic saves. A fresh reviewer subagent, briefed with nothing but the
 epic and its worktree, reviews the change. The coder replies to each finding
 with evidence, and you triage the findings: fix, defer, accept or reject. The
 coder repairs what you chose, and a fresh reviewer checks only what the repair
