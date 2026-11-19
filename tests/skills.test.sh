@@ -5,7 +5,8 @@ set -euo pipefail
 # reaches the shared contract through its own directory, and names no specific
 # agent harness, so one copy works in any harness that loads SKILL.md skills;
 # the contract asks the human one question at a time, through the harness's
-# question tool when it has one.
+# question tool when it has one; t-epic keeps the spec as the human's gate and
+# decides the rest on its recommendations.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -56,10 +57,10 @@ E="$BUNDLE/t-epic/SKILL.md"
 missing=""
 for phrase in 't-architect or t-code in this session' 'never as a fork or copy of this conversation' \
   'never pass a subagent' 'Every review' 'spec.approved.md' 'Delegate' 'nothing while `cmp` finds' \
-  'Propose only' 'fix or defer' 'Confirm separately each blocker or' 'allow two code rounds in all' \
+  'Propose only' 'fix or defer' 'allow two code rounds in all' \
   'only when the spec moved since the last one, never to settle' \
   'git -C <main> status --porcelain --untracked-files=all' 'After every review round, confirm' \
-  'Record the human'"'"'s disposition of every finding' 'repair check of the findings triaged as fix'; do
+  'repair check of the findings triaged as fix'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
 for phrase in 'cannot reach the human' 'never messages another agent' 'does not inherit another'; do
@@ -69,6 +70,53 @@ if [[ -z "$missing" ]]; then
   ok_test "t-epic keeps its gates, reviewer briefs and round budget"
 else
   nok "t-epic drifted:$missing"
+fi
+
+# The spec is the human's gate: t-epic asks its open questions and waits for
+# approval. After approval it takes its own recommendation, triage included,
+# and stops for the human only when no option is favoured, the spec would
+# change, a blocker or major would go unfixed, the code rounds are spent, or a
+# safety check fails. Its report keeps those decisions apart from the human's.
+missing=""
+for phrase in 'Spec, the human'"'"'s gate' 'each with your recommendation, and wait for the answer' \
+  'settle at spec are theirs to decide' 'never approve it' \
+  'take your recommended answer to each' 'as taken on the recommendation' \
+  'when no option is favoured, at a stop this skill names' 'would change `spec.md`' \
+  'record the answers you take in' 'settle its questions as you do a subagent' \
+  'Apply the proposal without asking' '`taken on the proposal`' \
+  'never accepts, defers or rejects a blocker or major: stop for the human' \
+  'When they are spent, ask the human' 'never answer on your own recommendation' \
+  'when the main checkout'"'"'s state' 'moved the change key' \
+  '`spec.md` no longer matches the approved copy' 'Otherwise the round is void; tell the human' \
+  'repair attempts or on a red baseline also goes to the human' \
+  'listed apart from them, every' 'decision taken on your recommendation or proposal'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+description="$(grep '^description: ' "$E")"
+[[ "$description" == *'wait for their approval'* && "$description" == *'own recommendations'* &&
+  "$description" == *'only at escalations'* ]] || missing="$missing [t-epic description]"
+for phrase in 'which takes that answer or asks the human' 'Only a minor finding can'; do
+  grep -qF -- "$phrase" "$BUNDLE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "t-epic waits for spec approval, then decides on its recommendations"
+else
+  nok "t-epic's decision gates drifted:$missing"
+fi
+
+# Stop case: nothing still describes triage as the human's gate or a stop.
+stale=""
+for file in "$ROOT/README.md" "$ROOT/AGENTS.md" "$BUNDLE/README.md" "$BUNDLE/EPIC-CONTRACT.md" \
+  "$BUNDLE"/t-*/SKILL.md; do
+  for phrase in 'second gate' 'human'"'"'s triage' 'and review triage' 'review triage and' \
+    'Ask one question: apply the proposal' 'spec approval and triage' 'you triage the findings'; do
+    grep -qiF -- "$phrase" "$file" && stale="$stale [${file#"$ROOT/"}: $phrase]"
+  done
+done
+if [[ -z "$stale" ]]; then
+  ok_test "no file still has the human triage the findings"
+else
+  nok "stale human triage wording:$stale"
 fi
 
 # A harness may refuse a subagent's report-like file, so a delegated coder

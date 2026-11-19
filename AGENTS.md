@@ -6,8 +6,9 @@ Markdown links, never `@file` includes.
 
 Toliki is six local agent skills (`skills/epic/t-*`) for a human-led epic
 workflow, sharing one contract. Run by hand, the human chooses every phase;
-t-epic sequences them from one interactive session that stops for the human at
-spec approval and review triage. The agent does the Git work with the plain
+t-epic sequences them from one interactive session in which the human approves
+the spec and t-epic then decides on its own recommendations, stopping for the
+human only at escalations. The agent does the Git work with the plain
 `git` commands the contract spells out. There is no orchestrator script, helper
 script, daemon, host, database or npm dependency.
 

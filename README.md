@@ -6,9 +6,10 @@ Six agent skills for a human-led coding workflow on your own machine. Each
 feature ("epic") goes through phases — spec, optional architecture, code,
 independent review, ship — and the agent does the Git work with plain `git`
 commands the skills spell out. Run the phases yourself, or run **t-epic** and
-stay in one session that stops for you only to approve the spec and to judge
-review findings. Works in any agent harness that loads `SKILL.md` skills; setup
-wires Claude Code and Codex, and t-epic needs a harness with subagents.
+stay in one session where you approve the spec and it decides the rest on its
+own recommendations, stopping for you only at escalations. Works in any agent
+harness that loads `SKILL.md` skills; setup wires Claude Code and Codex, and
+t-epic needs a harness with subagents.
 
 ```text
 t-spec -> [t-architect] -> t-code -> t-review -> t-ship
@@ -23,19 +24,28 @@ what happens next; t-epic does that sequencing for you. See the
 
 ## One session per epic
 
-`/t-epic` runs in the main checkout. You agree the spec with it and approve it;
-it chooses on its own whether the change needs an architecture phase. A
-subagent writes the code and the verification result, and returns a one-page
-summary of the design as built, which t-epic saves. A fresh reviewer subagent, briefed with nothing but the
-epic and its worktree, reviews the change. The coder replies to each finding
-with evidence, and you triage the findings: fix, defer, accept or reject. The
-coder repairs what you chose, and a fresh reviewer checks only what the repair
-changed. Then t-epic ships.
+`/t-epic` runs in the main checkout. You agree the spec with it and approve it:
+it asks you every open question with its recommendation and never approves the
+spec itself. It chooses on its own whether the change needs an architecture
+phase. A subagent writes the code and the verification result, and returns a
+one-page summary of the design as built, which t-epic saves. A fresh reviewer
+subagent, briefed with nothing but the epic and its worktree, reviews the
+change. The coder replies to each finding with evidence, and t-epic triages the
+findings on its own proposal: fix every blocker and major and each small, local
+minor; defer the other minors. It shows you the triage and applies it without
+asking. The coder repairs the findings marked fix, and a fresh reviewer checks
+only what the repair changed. Then t-epic ships.
+
+After approval t-epic answers the subagents' questions on its own
+recommendation. It asks you only when no option is favoured or the answer would
+change the spec, before it would accept, defer or reject a blocker or major,
+and when a safety check stops it. Its report lists your decisions and,
+separately, every one it took on its own recommendation.
 
 The review cannot loop by itself. There is one full review per epic. Later
-checks judge only the repair's own diff and carry everything else forward. You
-decide which findings matter, and after two code rounds t-epic stops and asks
-you.
+checks judge only the repair's own diff and carry everything else forward. The
+triage proposal never lets a blocker or major go unfixed, and after two code
+rounds t-epic stops and asks you.
 
 ## How an epic runs
 

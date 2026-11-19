@@ -297,15 +297,20 @@ else
   nok "rebase --no-autostash failed on a clean worktree"
 fi
 
-# Findings: only the human's recorded acceptance clears a finding, and the
-# landing gate checks findings, unmet requirements and open decisions alike.
+# Findings: only a recorded acceptance clears a finding, and the landing gate
+# checks findings, unmet requirements and open decisions alike. t-epic's triage
+# proposal can accept only a minor finding; every other acceptance, a blocker's
+# or major's included, is the human's.
 if grep -qF '`code.md` dispositions' "$BUNDLE/t-ship/SKILL.md" &&
   grep -qF 'never clear a finding' "$BUNDLE/t-ship/SKILL.md" &&
   ! grep -qi -e 'silently clear' -e 'Resolve outstanding human' "$BUNDLE/t-ship/SKILL.md" &&
+  grep -qF 'human'"'"'s explicit acceptance, or for a minor finding t-epic'"'"'s deferral on' "$BUNDLE/t-ship/SKILL.md" &&
+  grep -qF 'Only a minor finding can' "$BUNDLE/EPIC-CONTRACT.md" &&
+  grep -qF 'be accepted on t-epic'"'"'s triage proposal; every other acceptance is the human'"'"'s' "$BUNDLE/EPIC-CONTRACT.md" &&
   grep -qF 'open finding, unmet requirement and open decision has a recorded acceptance' "$BUNDLE/EPIC-CONTRACT.md"; then
-  ok_test "only recorded human acceptance clears findings at the landing gate"
+  ok_test "only a recorded acceptance clears findings, and t-epic's proposal accepts only minors"
 else
-  nok "ship can clear findings without the human's recorded acceptance"
+  nok "ship can clear findings without a recorded acceptance, or t-epic's proposal can accept a blocker or major"
 fi
 
 # Review independence: a builder session never writes the review, the reviewer

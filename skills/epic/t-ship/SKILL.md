@@ -20,9 +20,9 @@ continue with step 3.
    key, as the contract defines one, and handle a missing or stale review as
    the contract requires. List the review's open findings and unmet
    requirements and any open decisions in the handovers; each needs the
-   human's explicit acceptance, and `code.md` dispositions
-   never clear a finding. Acceptances t-epic recorded from the human's triage
-   are such acceptances; do not ask again.
+   human's explicit acceptance, or for a minor finding t-epic's deferral on
+   its triage proposal, and `code.md` dispositions never clear a finding.
+   Such acceptances t-epic recorded at triage count; do not ask again.
 2. Commit. If `git -C <worktree> status --porcelain --untracked-files=all`
    lists untracked files, stop and ask the human to stage, move or ignore
    them. Commit every tracked edit, which is exactly what the fingerprint

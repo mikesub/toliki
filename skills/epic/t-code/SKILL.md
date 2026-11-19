@@ -36,7 +36,7 @@ baseline or a completed handover.
 Asked to reply to a review, read `review.md` and answer each open finding with
 agree or dispute, citing `file:line` or a test as evidence. Record the replies
 in `code.md` and change nothing else. For review repairs, read `review.md` and
-implement the findings selected by the human. Record each finding's change or
+implement the findings selected at triage. Record each finding's change or
 evidence for a dispute; do not rewrite the review or declare your own repairs
 independently accepted. Resumed for new work, inspect the status, the change
 and the handovers again first; they may have moved since your last turn.
@@ -49,7 +49,7 @@ verification command, its exit status, the change key, repair dispositions when
 applicable, deviations and outstanding work. Keep human decisions
 distinguishable from your proposals.
 
-Write `summary.md` for the human who judges review findings: at most one page
+Write `summary.md` for whoever triages the review findings: at most one page
 on the design as built, giving the approach, the key decisions and trade-offs
 (the architect's included, and any deviation from `architecture.md`), the main
 components and contracts touched, and the risks and known limitations. Leave
