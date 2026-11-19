@@ -27,19 +27,52 @@ FAIL=0
 ok_test() { PASS=$((PASS + 1)); printf '  ok   %s\n' "$1"; }
 nok() { FAIL=$((FAIL + 1)); printf '  FAIL %s\n' "$1"; }
 
+# Prose wraps anywhere, so wording checks grep flat copies of the bundle's
+# Markdown in which every run of whitespace, newlines included, is one space:
+# $PROSE mirrors $BUNDLE. Checks that need real lines read $BUNDLE.
+flatten() { mkdir -p "$(dirname "$2")" && LC_ALL=C tr -s '[:space:]' ' ' <"$1" >"$2"; }
+PROSE="$TMP/prose"
+for file in "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
+  flatten "$file" "$PROSE/${file#"$BUNDLE/"}"
+done
+
+# Pass case: a phrase wrapped across a line break in a list item is found.
+# Stop cases: a phrase the prose does not say is still missing, and a banned
+# phrase wrapped across a line break is caught.
+printf -- '- Ship only on a\n  clean worktree, at the second\n  gate.\n' >"$TMP/wrapped.md"
+flatten "$TMP/wrapped.md" "$TMP/wrapped.flat"
+if ! grep -qF 'only on a clean worktree' "$TMP/wrapped.md" &&
+  grep -qF 'only on a clean worktree' "$TMP/wrapped.flat"; then
+  ok_test "a phrase wrapped across a line break is found"
+else
+  nok "the flat copy missed a phrase wrapped across a line break"
+fi
+if ! grep -qF 'only on a dirty worktree' "$TMP/wrapped.flat"; then
+  ok_test "a phrase the prose does not say is still missing"
+else
+  nok "the flat copy matched a phrase the prose does not say"
+fi
+if ! grep -qiF 'second gate' "$TMP/wrapped.md" && grep -qiF 'second gate' "$TMP/wrapped.flat"; then
+  ok_test "a banned phrase wrapped across a line break is caught"
+else
+  nok "a banned phrase wrapped across a line break went unseen"
+fi
+
 UNTRACKED='git -C <worktree> status --porcelain --untracked-files=all'
-if grep -qF "$UNTRACKED" "$BUNDLE/t-ship/SKILL.md" &&
-  grep -qF 'git -C <worktree> commit -a' "$BUNDLE/t-ship/SKILL.md"; then
+if grep -qF "$UNTRACKED" "$PROSE/t-ship/SKILL.md" &&
+  grep -qF 'git -C <worktree> commit -a' "$PROSE/t-ship/SKILL.md"; then
   ok_test "t-ship prescribes the untracked check and commit -a"
 else
   nok "t-ship no longer names the untracked check or commit -a"
 fi
-if grep -q 'fingerprint immediately before and after' "$BUNDLE/EPIC-CONTRACT.md"; then
+if grep -q 'fingerprint immediately before and after' "$PROSE/EPIC-CONTRACT.md"; then
   ok_test "the contract fingerprints verification before and after"
 else
   nok "the contract no longer fingerprints verification before and after"
 fi
 
+# The fingerprint command is evaluated, so it is read as the one line of the
+# contract's code block that holds it.
 EMPTY=e69de29bb2d1d6434b8b29ae775ad8c2e48c5391
 FINGERPRINT="$(grep -F 'diff --binary' "$BUNDLE/EPIC-CONTRACT.md" | sed 's/<worktree>/"$WT"/g')"
 if [[ "$(printf '%s\n' "$FINGERPRINT" | wc -l)" -eq 1 && "$FINGERPRINT" == *'merge-base main HEAD'* ]] &&
@@ -170,9 +203,9 @@ fi
 
 # Landing gate: the contract names the checks and the exact merge command.
 MERGE='git -C <main> merge --ff-only --no-autostash --no-overwrite-ignore'
-if grep -qF 'rev-list --count' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -qF 'git -C <main> branch --show-current' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -qF "$MERGE" "$BUNDLE/EPIC-CONTRACT.md"; then
+if grep -qF 'rev-list --count' "$PROSE/EPIC-CONTRACT.md" &&
+  grep -qF 'git -C <main> branch --show-current' "$PROSE/EPIC-CONTRACT.md" &&
+  grep -qF "$MERGE" "$PROSE/EPIC-CONTRACT.md"; then
   ok_test "the contract names the landing checks and merge command"
 else
   nok "the contract lost a landing check or the merge command"
@@ -252,11 +285,10 @@ fi
 
 # Rebase: the contract names the one rebase command, ship's ownership of an
 # interrupted rebase, and the ban on --skip.
-if grep -qF 'git -C <worktree> rebase' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -qF -- '--no-autostash main' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -qF 'never `git rebase --skip`' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -q 'only ship' "$BUNDLE/EPIC-CONTRACT.md" &&
-  ! grep -q 'Finish an interrupted rebase' "$BUNDLE/EPIC-CONTRACT.md"; then
+if grep -qF 'git -C <worktree> rebase --no-autostash main' "$PROSE/EPIC-CONTRACT.md" &&
+  grep -qF 'never `git rebase --skip`' "$PROSE/EPIC-CONTRACT.md" &&
+  grep -q 'only ship' "$PROSE/EPIC-CONTRACT.md" &&
+  ! grep -q 'Finish an interrupted rebase' "$PROSE/EPIC-CONTRACT.md"; then
   ok_test "the contract gives ship the rebase, its command and the --skip ban"
 else
   nok "the contract lost the rebase command, its owner or the --skip ban"
@@ -301,13 +333,12 @@ fi
 # checks findings, unmet requirements and open decisions alike. t-epic's triage
 # proposal can accept only a minor finding; every other acceptance, a blocker's
 # or major's included, is the human's.
-if grep -qF '`code.md` dispositions' "$BUNDLE/t-ship/SKILL.md" &&
-  grep -qF 'never clear a finding' "$BUNDLE/t-ship/SKILL.md" &&
-  ! grep -qi -e 'silently clear' -e 'Resolve outstanding human' "$BUNDLE/t-ship/SKILL.md" &&
-  grep -qF 'human'"'"'s explicit acceptance, or for a minor finding t-epic'"'"'s deferral on' "$BUNDLE/t-ship/SKILL.md" &&
-  grep -qF 'Only a minor finding can' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -qF 'be accepted on t-epic'"'"'s triage proposal; every other acceptance is the human'"'"'s' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -qF 'open finding, unmet requirement and open decision has a recorded acceptance' "$BUNDLE/EPIC-CONTRACT.md"; then
+if grep -qF '`code.md` dispositions' "$PROSE/t-ship/SKILL.md" &&
+  grep -qF 'never clear a finding' "$PROSE/t-ship/SKILL.md" &&
+  ! grep -qi -e 'silently clear' -e 'Resolve outstanding human' "$PROSE/t-ship/SKILL.md" &&
+  grep -qF 'human'"'"'s explicit acceptance, or for a minor finding t-epic'"'"'s deferral on' "$PROSE/t-ship/SKILL.md" &&
+  grep -qF 'Only a minor finding can be accepted on t-epic'"'"'s triage proposal; every other acceptance is the human'"'"'s' "$PROSE/EPIC-CONTRACT.md" &&
+  grep -qF 'open finding, unmet requirement and open decision has a recorded acceptance' "$PROSE/EPIC-CONTRACT.md"; then
   ok_test "only a recorded acceptance clears findings, and t-epic's proposal accepts only minors"
 else
   nok "ship can clear findings without a recorded acceptance, or t-epic's proposal can accept a blocker or major"
@@ -315,9 +346,9 @@ fi
 
 # Review independence: a builder session never writes the review, the reviewer
 # skips commit messages, and the recorded key is the one computed before reading.
-R="$BUNDLE/t-review/SKILL.md"
+R="$PROSE/t-review/SKILL.md"
 if grep -qF 'stop without writing `review.md`' "$R" &&
-  grep -qF 'was not launched by' "$R" && grep -qF 'was not launched by one' "$BUNDLE/EPIC-CONTRACT.md" &&
+  grep -qF 'was not launched by' "$R" && grep -qF 'was not launched by one' "$PROSE/EPIC-CONTRACT.md" &&
   grep -qF 'epic commit messages' "$R" &&
   grep -qF 'change key you computed before' "$R" && grep -qF 'never replace the recorded key' "$R" &&
   ! grep -qi 'self-review as independent' "$R"; then
@@ -328,9 +359,9 @@ fi
 
 # Verification command: one command, settled in the spec when the project
 # names none, and no phase discovers its own.
-if grep -qF 'Every full verification run uses' "$BUNDLE/EPIC-CONTRACT.md" &&
-  grep -qF 'not name exactly one full verification' "$BUNDLE/t-spec/SKILL.md" &&
-  ! grep -qi 'discover the' "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE/t-code/SKILL.md"; then
+if grep -qF 'Every full verification run uses' "$PROSE/EPIC-CONTRACT.md" &&
+  grep -qF 'not name exactly one full verification' "$PROSE/t-spec/SKILL.md" &&
+  ! grep -qi 'discover the' "$PROSE/EPIC-CONTRACT.md" "$PROSE/t-code/SKILL.md"; then
   ok_test "every phase runs the one verification command the spec can settle"
 else
   nok "a phase still discovers its own verification command"
@@ -338,10 +369,10 @@ fi
 
 # Resume after landing: ship.md is written just before the fast-forward, and a
 # recorded commit already on main means only archive and clean up.
-S="$BUNDLE/t-ship/SKILL.md"
+S="$PROSE/t-ship/SKILL.md"
 if grep -qF 'the epic has' "$S" && grep -qF 'nothing to ship' "$S" &&
   ! grep -qi -e 'cleanup-only' -e 'the archive location' "$S" &&
-  ! grep -qF 'cleanup outcome' "$BUNDLE/EPIC-CONTRACT.md"; then
+  ! grep -qF 'cleanup outcome' "$PROSE/EPIC-CONTRACT.md"; then
   ok_test "t-ship detects a landed epic and ship.md claims nothing before it happens"
 else
   nok "t-ship still writes ship.md early or misreads a landed epic"
@@ -360,9 +391,9 @@ fi
 
 # Several epic commits: the consented squash keeps the change and its
 # fingerprint, uncommitted edits included, and leaves one commit above main.
-S="$BUNDLE/t-ship/SKILL.md"
+S="$PROSE/t-ship/SKILL.md"
 if grep -qF 'reset --soft "$(git -C <worktree>' "$S" &&
-  grep -qF "The only reset is ship's \`reset --soft\` squash" "$BUNDLE/EPIC-CONTRACT.md"; then
+  grep -qF "The only reset is ship's \`reset --soft\` squash" "$PROSE/EPIC-CONTRACT.md"; then
   ok_test "t-ship squashes with reset --soft to a freshly computed base"
 else
   nok "t-ship has no squash method, or the contract still bans every reset"
@@ -384,18 +415,18 @@ fi
 
 # Wording that phases rely on: one definition of the change, design-time spec
 # changes, baseline failures that block, and no restated or undefined rules.
-C="$BUNDLE/EPIC-CONTRACT.md"
+C="$PROSE/EPIC-CONTRACT.md"
 missing=""
 for phrase in 'each new file when you create it' 'If design or implementation exposes' \
   'A failure that already exists on main still' \
   'Whichever phase is invoked first with a spec but' '`<repo>` is the main checkout'; do
   grep -qF -- "$phrase" "$C" || missing="$missing [$phrase]"
 done
-grep -qF '`spec.md` changes the human explicitly approves' "$BUNDLE/t-architect/SKILL.md" || missing="$missing [architect spec]"
-grep -qF 'unstaged edits plus staged new files' "$BUNDLE/t-review/SKILL.md" || missing="$missing [review change]"
-grep -qF 't-spec creates the worktree' "$BUNDLE/README.md" || missing="$missing [README creates]"
+grep -qF '`spec.md` changes the human explicitly approves' "$PROSE/t-architect/SKILL.md" || missing="$missing [architect spec]"
+grep -qF 'unstaged edits plus staged new files' "$PROSE/t-review/SKILL.md" || missing="$missing [review change]"
+grep -qF 't-spec creates the worktree' "$PROSE/README.md" || missing="$missing [README creates]"
 for stale in 'relying on that baseline' 'prewritten spec' 'release' 'Installing' 'existing local spec' 'Ignored files never block'; do
-  if grep -qwF -- "$stale" "$BUNDLE"/t-*/SKILL.md; then missing="$missing [stale: $stale]"; fi
+  if grep -qwF -- "$stale" "$PROSE"/t-*/SKILL.md; then missing="$missing [stale: $stale]"; fi
 done
 if [[ -z "$missing" ]]; then
   ok_test "the change, baselines and phase rules are each stated once and defined"
@@ -407,15 +438,15 @@ fi
 # the archive before needing the worktree, and report preserved files; the
 # reviewer's focused tests never count as the full verification.
 missing=""
-S="$BUNDLE/t-ship/SKILL.md"
+S="$PROSE/t-ship/SKILL.md"
 for phrase in 'If a rebase is in progress,' 'Finish a rebase in progress' \
   'under `<main>/.epics/<title>/releases/`' 'archive and preserved paths'; do
   grep -qF -- "$phrase" "$S" || missing="$missing [t-ship: $phrase]"
 done
-grep -qF -- '--abort` when a conflict' "$BUNDLE/EPIC-CONTRACT.md" || missing="$missing [contract abort]"
-grep -qF 'never make the change green' "$BUNDLE/t-review/SKILL.md" || missing="$missing [review tests]"
-grep -qF 'full verification command yourself' "$BUNDLE/t-review/SKILL.md" && missing="$missing [review full run]"
-grep -qF 'owned files' "$BUNDLE/t-architect/SKILL.md" && missing="$missing [architect units]"
+grep -qF -- '--abort` when a conflict' "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract abort]"
+grep -qF 'never make the change green' "$PROSE/t-review/SKILL.md" || missing="$missing [review tests]"
+grep -qF 'full verification command yourself' "$PROSE/t-review/SKILL.md" && missing="$missing [review full run]"
+grep -qF 'owned files' "$PROSE/t-architect/SKILL.md" && missing="$missing [architect units]"
 if [[ -z "$missing" ]]; then
   ok_test "t-ship's steps, review's focused tests and the trimmed design hold"
 else
@@ -453,15 +484,17 @@ git -C "$wt" rebase --abort
 # is not a change key, cleanup proposes collapsed paths and runs from main, and
 # the design row no longer names units.
 missing=""
-S="$BUNDLE/t-ship/SKILL.md" C="$BUNDLE/EPIC-CONTRACT.md"
-landed_line="$(grep -n 'the epic has landed' "$S" | cut -d: -f1)"
-locate_line="$(grep -n 'locate the worktree' "$S" | cut -d: -f1)"
-[[ -n "$landed_line" && -n "$locate_line" && "$landed_line" -le "$locate_line" ]] || missing="$missing [landed before locate]"
+S="$PROSE/t-ship/SKILL.md" C="$PROSE/EPIC-CONTRACT.md"
+# The text before the first 'locate the worktree' holds 'the epic has landed'.
+t_ship="$(cat "$S")"
+before_locate="${t_ship%%"locate the worktree"*}"
+[[ "$before_locate" != "$t_ship" && "$before_locate" == *'the epic has landed'* ]] || missing="$missing [landed before locate]"
 grep -qF 'only a baseline run before the first change' "$C" || missing="$missing [contract baseline]"
-grep -qF 'baseline (its' "$BUNDLE/t-code/SKILL.md" || missing="$missing [t-code baseline]"
+grep -qF 'baseline (its' "$PROSE/t-code/SKILL.md" || missing="$missing [t-code baseline]"
 grep -qF -- '--exclude-standard --directory`' "$C" || missing="$missing [collapsed proposal]"
 grep -qF 'running from `<main>`' "$C" || missing="$missing [cleanup cwd]"
-grep -F '`architecture.md`' "$C" | grep -qw units && missing="$missing [architecture units]"
+# A table row is one line, so the design row is read from the real contract.
+grep -F '`architecture.md`' "$BUNDLE/EPIC-CONTRACT.md" | grep -qw units && missing="$missing [architecture units]"
 if [[ -z "$missing" ]]; then
   ok_test "resume, baseline and cleanup follow-ups hold"
 else
@@ -471,9 +504,9 @@ fi
 # Cleanup: the contract lists ignored files uncollapsed, and t-ship no longer
 # claims that ignored files block worktree removal.
 IGNORED='ls-files --others --ignored'
-if grep -qF "git -C <worktree> $IGNORED" "$BUNDLE/EPIC-CONTRACT.md" &&
-  ! grep -qF 'status --ignored --short' "$BUNDLE/EPIC-CONTRACT.md" &&
-  ! grep -q 'block cleanup' "$BUNDLE/t-ship/SKILL.md"; then
+if grep -qF "git -C <worktree> $IGNORED" "$PROSE/EPIC-CONTRACT.md" &&
+  ! grep -qF 'status --ignored --short' "$PROSE/EPIC-CONTRACT.md" &&
+  ! grep -q 'block cleanup' "$PROSE/t-ship/SKILL.md"; then
   ok_test "the contract lists every ignored file and t-ship drops the blocking claim"
 else
   nok "cleanup prose still collapses ignored directories or expects them to block"
@@ -537,7 +570,7 @@ fi
 # tool recreates, or what matches main's copy, and preserves anything else. A
 # .env copied from main matches by cmp and diff -r, while one edited in the
 # worktree no longer does and must be preserved.
-C="$BUNDLE/EPIC-CONTRACT.md"
+C="$PROSE/EPIC-CONTRACT.md"
 missing=""
 for phrase in 'decide each yourself, without asking' 'identical to the same path in `<main>`' \
   'preserve it: a needless copy' 'each path left uncopied and why'; do
@@ -566,7 +599,7 @@ fi
 # exact hashed bytes, hash-object --no-filters reproduces the key where
 # line-ending conversion makes a plain hash-object disagree, an edited copy no
 # longer matches, and a no-index diff of two saved diffs shows only the repair.
-C="$BUNDLE/EPIC-CONTRACT.md"
+C="$PROSE/EPIC-CONTRACT.md"
 if grep -qF '| tee <worktree>/.epics/<title>/reviewed.diff' "$C" &&
   grep -qF 'hash-object --no-filters' "$C" && grep -qF 'reviewed-<fingerprint>.diff' "$C" &&
   grep -qF 'git diff --no-index <older> <newer>' "$C"; then
@@ -629,7 +662,7 @@ missing_delta="$(git -C "$repo" diff --no-index "$repo/.epics/demo/gone.diff" "$
 if [[ "$rc" == 1 && -z "$missing_delta" ]] &&
   ! git -C "$repo" hash-object --no-filters "$repo/.epics/demo/gone.diff" >/dev/null 2>&1 &&
   grep -qF 'a missing file' "$C" && grep -qF 'round in that chain has a saved diff that hashes' "$C" &&
-  grep -qF 'both that round'"'"'s' "$BUNDLE/t-review/SKILL.md"; then
+  grep -qF 'both that round'"'"'s' "$PROSE/t-review/SKILL.md"; then
   ok_test "a missing saved diff looks like an empty delta, so the file check comes first"
 else
   nok "the missing saved diff case is unguarded or behaves differently (rc $rc)"
@@ -657,7 +690,7 @@ files="$(git -C "$wt" diff --name-only "$(git -C "$wt" merge-base main HEAD)")"
 main_side="$(git -C "$wt" diff "$old_base" main -- $files)"
 if [[ "$(fingerprint "$wt")" != "$before" && "$files" == app.txt &&
   "$main_side" == *'main edit'* && "$main_side" != *unrelated* ]] &&
-  grep -qF 'diff <that base>' "$BUNDLE/t-review/SKILL.md" && grep -qF '`Base:`' "$BUNDLE/t-review/SKILL.md"; then
+  grep -qF 'diff <that base>' "$PROSE/t-review/SKILL.md" && grep -qF '`Base:`' "$PROSE/t-review/SKILL.md"; then
   ok_test "a rebase check sees main's edits to the change's files since the old base"
 else
   nok "the rebase check command missed main's edit or showed unrelated files"
@@ -679,7 +712,7 @@ status_before="$(git -C "$main" status --porcelain --untracked-files=all)" state
 printf 'c\n' >"$main/f.txt"
 if [[ "$(git -C "$main" status --porcelain --untracked-files=all)" == "$status_before" &&
   "$(main_state "$main")" != "$state_before" ]] &&
-  grep -qF 'git -C <main> diff --binary --no-ext-diff --no-textconv HEAD' "$BUNDLE/t-epic/SKILL.md"; then
+  grep -qF 'git -C <main> diff --binary --no-ext-diff --no-textconv HEAD' "$PROSE/t-epic/SKILL.md"; then
   ok_test "t-epic's main checkout guard catches a second edit that status misses"
 else
   nok "the main checkout guard misses a second edit to a modified file"
@@ -689,7 +722,7 @@ fi
 # From key continues the previous round back to a full review, and carried
 # acceptances follow it. Review never reads the builder's summary.
 missing=""
-R="$BUNDLE/t-review/SKILL.md"
+R="$PROSE/t-review/SKILL.md"
 for phrase in 'back to a full review' 'only that unbroken chain' 'lists it as carried' \
   'cd <worktree> && <command>' '`cd <worktree> &&`'; do
   grep -qF -- "$phrase" "$C" || missing="$missing [contract: $phrase]"
@@ -698,9 +731,10 @@ for phrase in 'must be the change key of the last round' 'From: <its From key>' 
   'Do not widen the check' 'never from your memory' 'list every other open finding as carried'; do
   grep -qiF -- "$phrase" "$R" || missing="$missing [t-review: $phrase]"
 done
-grep -A1 'Do not read' "$R" | grep -qF '`summary.md`' || missing="$missing [t-review reads summary]"
-grep -qF 'at most one page' "$BUNDLE/t-code/SKILL.md" || missing="$missing [t-code summary]"
-grep -qF 'do not ask again' "$BUNDLE/t-ship/SKILL.md" || missing="$missing [t-ship triage]"
+# The sentence that starts 'Do not read' names `summary.md` before its full stop.
+grep -qE 'Do not read([^.]|\.[^ ])*`summary\.md`' "$R" || missing="$missing [t-review reads summary]"
+grep -qF 'at most one page' "$PROSE/t-code/SKILL.md" || missing="$missing [t-code summary]"
+grep -qF 'do not ask again' "$PROSE/t-ship/SKILL.md" || missing="$missing [t-ship triage]"
 if [[ -z "$missing" ]]; then
   ok_test "checks chain to a full review, and review never reads the summary"
 else
