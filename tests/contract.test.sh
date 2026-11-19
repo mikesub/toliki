@@ -12,7 +12,8 @@ set -euo pipefail
 # would silently delete. The contract's verification run keeps the command's
 # own exit status, which a pipe would lose. Creating an epic refuses a title an
 # earlier epic's archive holds, which Git alone would reuse and ship's landed
-# shortcut would take for landed.
+# shortcut would take for landed. Ship's own rebase, landing and cleanup
+# commands are stated once, in t-ship, and not again in the contract.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -206,14 +207,14 @@ else
   nok "committing changed the fingerprint under diff config"
 fi
 
-# Landing gate: the contract names the checks and the exact merge command.
+# Landing gate: t-ship names the checks and the exact merge command.
 MERGE='git -C <main> merge --ff-only --no-autostash --no-overwrite-ignore'
-if grep -qF 'rev-list --count' "$PROSE/EPIC-CONTRACT.md" &&
-  grep -qF 'git -C <main> branch --show-current' "$PROSE/EPIC-CONTRACT.md" &&
-  grep -qF "$MERGE" "$PROSE/EPIC-CONTRACT.md"; then
-  ok_test "the contract names the landing checks and merge command"
+if grep -qF 'rev-list --count' "$PROSE/t-ship/SKILL.md" &&
+  grep -qF 'git -C <main> branch --show-current' "$PROSE/t-ship/SKILL.md" &&
+  grep -qF "$MERGE" "$PROSE/t-ship/SKILL.md"; then
+  ok_test "t-ship names the landing checks and merge command"
 else
-  nok "the contract lost a landing check or the merge command"
+  nok "t-ship lost a landing check or the merge command"
 fi
 
 # A main checkout with one epic commit in a worktree beside it.
@@ -288,15 +289,15 @@ else
   nok "the merge autostashed or lost edits in main"
 fi
 
-# Rebase: the contract names the one rebase command, ship's ownership of an
-# interrupted rebase, and the ban on --skip.
-if grep -qF 'git -C <worktree> rebase --no-autostash main' "$PROSE/EPIC-CONTRACT.md" &&
-  grep -qF 'never `git rebase --skip`' "$PROSE/EPIC-CONTRACT.md" &&
+# Rebase: the contract gives ship the ownership of an interrupted rebase, and
+# t-ship names the one rebase command and the ban on --skip.
+if grep -qF 'git -C <worktree> rebase --no-autostash main' "$PROSE/t-ship/SKILL.md" &&
+  grep -qF 'never `git rebase --skip`' "$PROSE/t-ship/SKILL.md" &&
   grep -q 'only ship' "$PROSE/EPIC-CONTRACT.md" &&
   ! grep -q 'Finish an interrupted rebase' "$PROSE/EPIC-CONTRACT.md"; then
-  ok_test "the contract gives ship the rebase, its command and the --skip ban"
+  ok_test "the contract gives ship the rebase, and t-ship gives its command and the --skip ban"
 else
-  nok "the contract lost the rebase command, its owner or the --skip ban"
+  nok "the contract lost the rebase's owner, or t-ship the rebase command or the --skip ban"
 fi
 
 # A conflicting rebase is in progress: status reports it to every phase.
@@ -343,7 +344,7 @@ if grep -qF '`code.md` dispositions' "$PROSE/t-ship/SKILL.md" &&
   ! grep -qi -e 'silently clear' -e 'Resolve outstanding human' "$PROSE/t-ship/SKILL.md" &&
   grep -qF 'human'"'"'s explicit acceptance, or for a minor finding t-epic'"'"'s deferral on' "$PROSE/t-ship/SKILL.md" &&
   grep -qF 'Only a minor finding can be accepted on t-epic'"'"'s triage proposal; every other acceptance is the human'"'"'s' "$PROSE/EPIC-CONTRACT.md" &&
-  grep -qF 'open finding, unmet requirement and open decision has a recorded acceptance' "$PROSE/EPIC-CONTRACT.md"; then
+  grep -qF 'open finding, unmet requirement and open decision has a recorded acceptance' "$PROSE/t-ship/SKILL.md"; then
   ok_test "only a recorded acceptance clears findings, and t-epic's proposal accepts only minors"
 else
   nok "ship can clear findings without a recorded acceptance, or t-epic's proposal can accept a blocker or major"
@@ -485,9 +486,10 @@ new_main() {
   printf '/.epics/\n' >>"$main/$(git -C "$main" rev-parse --git-path info/exclude)"
   printf '%s\n' "$main"
 }
-# Epic demo is created, lands and is archived as the contract describes; cleanup
-# then stops before removing the worktree (archived), before deleting the branch
-# (removed), or not at all (done). Prints the landed commit.
+# Epic demo is created as the contract describes, and lands and is archived as
+# t-ship describes; cleanup then stops before removing the worktree (archived),
+# before deleting the branch (removed), or not at all (done). Prints the landed
+# commit.
 ship_demo() {
   local main="$1" wt commit
   wt="$(dirname "$main")/worktrees/app/demo"
@@ -646,7 +648,7 @@ for phrase in 'If a rebase is in progress,' 'Finish a rebase in progress' \
   'under `<main>/.epics/<title>/releases/`' 'archive and preserved paths'; do
   grep -qF -- "$phrase" "$S" || missing="$missing [t-ship: $phrase]"
 done
-grep -qF -- '--abort` when a conflict' "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract abort]"
+grep -qF -- '--abort` when a conflict' "$S" || missing="$missing [t-ship abort]"
 grep -qF 'never make the change green' "$PROSE/t-review/SKILL.md" || missing="$missing [review tests]"
 grep -qF 'full verification command yourself' "$PROSE/t-review/SKILL.md" && missing="$missing [review full run]"
 grep -qF 'owned files' "$PROSE/t-architect/SKILL.md" && missing="$missing [architect units]"
@@ -694,8 +696,8 @@ before_locate="${t_ship%%"locate the worktree"*}"
 [[ "$before_locate" != "$t_ship" && "$before_locate" == *'the epic has landed'* ]] || missing="$missing [landed before locate]"
 grep -qF 'only a baseline run before the first change' "$C" || missing="$missing [contract baseline]"
 grep -qF 'baseline (its' "$PROSE/t-code/SKILL.md" || missing="$missing [t-code baseline]"
-grep -qF -- '--exclude-standard --directory`' "$C" || missing="$missing [collapsed proposal]"
-grep -qF 'running from `<main>`' "$C" || missing="$missing [cleanup cwd]"
+grep -qF -- '--exclude-standard --directory`' "$S" || missing="$missing [collapsed proposal]"
+grep -qF 'running from `<main>`' "$S" || missing="$missing [cleanup cwd]"
 # A table row is one line, so the design row is read from the real contract.
 grep -F '`architecture.md`' "$BUNDLE/EPIC-CONTRACT.md" | grep -qw units && missing="$missing [architecture units]"
 if [[ -z "$missing" ]]; then
@@ -704,13 +706,14 @@ else
   nok "follow-up drifted:$missing"
 fi
 
-# Cleanup: the contract lists ignored files uncollapsed, and t-ship no longer
-# claims that ignored files block worktree removal.
+# Cleanup: t-ship lists ignored files uncollapsed, neither it nor the contract
+# collapses them, and t-ship no longer claims that ignored files block worktree
+# removal.
 IGNORED='ls-files --others --ignored'
-if grep -qF "git -C <worktree> $IGNORED" "$PROSE/EPIC-CONTRACT.md" &&
-  ! grep -qF 'status --ignored --short' "$PROSE/EPIC-CONTRACT.md" &&
+if grep -qF "git -C <worktree> $IGNORED" "$PROSE/t-ship/SKILL.md" &&
+  ! grep -qF 'status --ignored --short' "$PROSE/t-ship/SKILL.md" "$PROSE/EPIC-CONTRACT.md" &&
   ! grep -q 'block cleanup' "$PROSE/t-ship/SKILL.md"; then
-  ok_test "the contract lists every ignored file and t-ship drops the blocking claim"
+  ok_test "t-ship lists every ignored file and drops the blocking claim"
 else
   nok "cleanup prose still collapses ignored directories or expects them to block"
 fi
@@ -766,21 +769,22 @@ if git -C "$main" worktree remove "$wt" && [[ ! -e "$wt" && "$copied" == 1 ]] &&
   [[ "$(cat "$preserved/.vscode/notes.md")" == private ]]; then
   ok_test "worktree remove deletes ignored files, and only the preserved copy survives"
 else
-  nok "worktree removal or preservation did not behave as the contract assumes"
+  nok "worktree removal or preservation did not behave as t-ship assumes"
 fi
 
 # Cleanup decides ignored paths itself: it leaves out only what a command or
 # tool recreates, or what matches main's copy, and preserves anything else. A
 # .env copied from main matches by cmp and diff -r, while one edited in the
-# worktree no longer does and must be preserved.
-C="$PROSE/EPIC-CONTRACT.md"
+# worktree no longer does and must be preserved. The rule lives in t-ship, and
+# neither file keeps the stale wording.
+S="$PROSE/t-ship/SKILL.md" C="$PROSE/EPIC-CONTRACT.md"
 missing=""
 for phrase in 'decide each yourself, without asking' 'identical to the same path in `<main>`' \
   'preserve it: a needless copy' 'each path left uncopied and why'; do
-  grep -qF -- "$phrase" "$C" || missing="$missing [$phrase]"
+  grep -qF -- "$phrase" "$S" || missing="$missing [$phrase]"
 done
 for stale in 'human confirm them' 'reproducible.md' 'confirmed reproducible'; do
-  grep -qF -- "$stale" "$C" && missing="$missing [stale: $stale]"
+  grep -qF -- "$stale" "$S" "$C" && missing="$missing [stale: $stale]"
 done
 new_landing envmatch
 main="$TMP/envmatch/main" wt="$TMP/envmatch/wt"
@@ -796,6 +800,29 @@ if [[ -z "$missing" && "$same" == 1 && "$edited" == differs ]]; then
   ok_test "cleanup decides ignored paths itself and keeps what differs from main"
 else
   nok "cleanup rule drifted:$missing (copied match $same, edited $edited)"
+fi
+
+# Stated once: the rebase, landing and cleanup commands only ship runs live in
+# t-ship, each exactly once, and nowhere in the contract, so the two files
+# cannot drift into two versions of them.
+S="$PROSE/t-ship/SKILL.md" C="$PROSE/EPIC-CONTRACT.md"
+drift=""
+for stated in 'git -C <worktree> rebase --no-autostash main' 'git -C <worktree> rebase --continue' \
+  'git -C <worktree> rebase --abort' 'never `git rebase --skip`' 'The worktree is clean when' \
+  'git -C <worktree> rev-list --count main..HEAD' 'git -C <main> branch --show-current' "$MERGE" \
+  "git -C <worktree> $IGNORED --exclude-standard --directory" 'confirming each copy with `cmp`' \
+  'mkdir -p <main>/.epics/<title>/releases/<commit>' \
+  'cp -R <worktree>/.epics/<title>/. <main>/.epics/<title>/releases/<commit>' \
+  'diff -r <worktree>/.epics/<title> <main>/.epics/<title>/releases/<commit>' \
+  'git -C <main> worktree remove <worktree>' 'git -C <main> branch -d epic/<title>'; do
+  grep -qF -- "$stated" "$C" && drift="$drift [contract: $stated]"
+  count="$( { grep -oF -- "$stated" "$S" || true; } | wc -l | tr -d ' ')"
+  [[ "$count" == 1 ]] || drift="$drift [t-ship has $count: $stated]"
+done
+if [[ -z "$drift" ]]; then
+  ok_test "ship's rebase, landing and cleanup commands are stated once, in t-ship"
+else
+  nok "ship's commands drifted between t-ship and the contract:$drift"
 fi
 
 # Saved review diffs: tee inside the contract's fingerprint command saves the

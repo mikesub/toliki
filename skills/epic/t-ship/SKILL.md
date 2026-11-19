@@ -34,15 +34,66 @@ continue with step 3.
    and `commit -a`. Title: imperative, at most 72 characters; body: why, key
    decisions, accepted exclusions.
 3. Rebase. Finish a rebase in progress; otherwise rebase only if `git -C
-   <worktree> merge-base --is-ancestor main HEAD` fails. Follow the contract,
-   preserving both sides' intent in conflicts.
-4. Land. Check the contract's landing gate, running the full verification on
-   the clean worktree, even on resume. If verification fails, keep everything
-   and report it for t-code; if the change key no longer matches, return to
-   step 1. Record the commit and its verification in `ship.md`, then
-   fast-forward main with the contract's command; if Git refuses, report why
-   and stop.
-5. Archive the handovers and clean up as the contract describes.
+   <worktree> merge-base --is-ancestor main HEAD` fails. Rebase only on a
+   clean worktree, with `git -C <worktree> rebase --no-autostash main`, so
+   `rebase.autoStash` cannot stash anything. Preserve both sides' intent in
+   conflicts. Resume with `git -C <worktree> rebase --continue`, or with
+   `git -C <worktree> rebase --abort` when a conflict's intent is unclear;
+   never `git rebase --skip` the epic commit, which drops the work. Main may
+   have changed dependencies, so reinstall them in the worktree as the project
+   documents before verifying a rebase.
+4. Land. Check the landing gate below, running the full verification on the
+   clean worktree, even on resume. The worktree is clean when `git -C
+   <worktree> status --porcelain --untracked-files=all` prints nothing.
+   Immediately before advancing main, confirm for `<commit>`:
+
+   - it is the worktree's `HEAD`, and `git -C <worktree> rev-list --count
+     main..HEAD` prints `1`;
+   - the worktree was clean before and after its green full verification;
+   - its change key has a current review or a recorded acceptance, and every
+     open finding, unmet requirement and open decision has a recorded
+     acceptance;
+   - `git -C <main> branch --show-current` prints `main`.
+
+   If verification fails, keep everything and report it for t-code; if the
+   change key no longer matches, return to step 1. Record the commit and its
+   verification in `ship.md`, then fast-forward main with `git -C <main> merge
+   --ff-only --no-autostash --no-overwrite-ignore <commit>`; if Git refuses,
+   report why and stop. Any rebase, amendment, interruption or failed check
+   restarts these checks; never infer green from ancestry.
+5. Archive the handovers and clean up. After main contains the commit (`git -C
+   <main> merge-base --is-ancestor <commit> main`), save everything the
+   worktree holds outside Git before removing anything. `git worktree remove`
+   refuses untracked files but deletes ignored ones without asking, so:
+
+   1. List ignored paths with `git -C <worktree> ls-files --others --ignored
+      --exclude-standard --directory` and decide each yourself, without asking
+      the human. Outside `.epics/`, a path may go without a copy only when it
+      is reproducible, because a documented project command or the tools
+      themselves recreate it (installed dependencies, build and test output,
+      caches), or when it is identical to the same path in `<main>` (`cmp`
+      for a file, `diff -r` for a directory), such as a `.env` copied from
+      there. When unsure, preserve it: a needless copy costs disk space, a
+      wrong removal loses work. Record in `ship.md` each path left uncopied
+      and why: the command that recreates it, or its match in `<main>`.
+   2. Every other ignored path is preserved. List its files with the same
+      command without `--directory`, since a directory entry hides the files
+      inside it, and copy each to
+      `<main>/.epics/<title>/preserved/<commit>/<path>`, confirming each copy
+      with `cmp`.
+   3. Archive the handovers and confirm the copy is complete:
+
+      ```sh
+      mkdir -p <main>/.epics/<title>/releases/<commit>
+      cp -R <worktree>/.epics/<title>/. <main>/.epics/<title>/releases/<commit>
+      diff -r <worktree>/.epics/<title> <main>/.epics/<title>/releases/<commit>
+      ```
+
+   Only then, running from `<main>` because the worktree directory disappears,
+   remove the worktree with `git -C <main> worktree remove <worktree>` and the
+   branch with `git -C <main> branch -d epic/<title>`. Never pass `--force` or
+   `-D`; when Git refuses, report why and leave the resources. If cleanup
+   stops, main keeps the commit; report which resources remain.
 
 Report the commit on main, verification, review status and acceptances, the
 archive and preserved paths, and what cleanup removed or kept.

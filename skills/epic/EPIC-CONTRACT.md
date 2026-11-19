@@ -171,19 +171,12 @@ Review may read only `spec.md`, its own earlier rounds and its saved diffs from
 the handover directory, never the architecture or coding narratives or
 `summary.md`.
 
-## Shipping and preservation
+## Ship's authority and the current review
 
 Only ship commits, rebases, fast-forwards main, or removes the workspace. Until
 then preserve the existing branch and changes; never stash, discard or clean to
 make a check pass. The only reset is ship's `reset --soft` squash. Everything
 remains local: no push, PR, or issue.
-
-Ship rebases only on a clean worktree, with `git -C <worktree> rebase
---no-autostash main`, so `rebase.autoStash` cannot stash anything. Resume with
-`git -C <worktree> rebase --continue`, or with `git -C <worktree> rebase
---abort` when a conflict's intent is unclear; never `git rebase --skip` the epic
-commit, which drops the work. Main may have changed dependencies, so reinstall
-them in the worktree as the project documents before verifying a rebase.
 
 A review is current only when the last round in `review.md` records the current
 change key and is a full review, or is a check whose `From:` key is the previous
@@ -201,51 +194,3 @@ be accepted on t-epic's triage proposal; every other acceptance is the human's
 explicit decision. An acceptance never applies to another key, except that an
 accepted finding stays accepted through each later check in the chain that
 lists it as carried.
-
-The worktree is clean when `git -C <worktree> status --porcelain
---untracked-files=all` prints nothing. Immediately before advancing main,
-confirm for `<commit>`:
-
-- it is the worktree's `HEAD`, and `git -C <worktree> rev-list --count
-  main..HEAD` prints `1`;
-- the worktree was clean before and after its green full verification;
-- its change key has a current review or a recorded acceptance, and every
-  open finding, unmet requirement and open decision has a recorded acceptance;
-- `git -C <main> branch --show-current` prints `main`.
-
-Then run `git -C <main> merge --ff-only --no-autostash --no-overwrite-ignore
-<commit>`. Any rebase, amendment, interruption or failed check restarts these
-checks; never infer green from ancestry.
-
-After main contains the commit (`git -C <main> merge-base --is-ancestor
-<commit> main`), save everything the worktree holds outside Git before removing
-anything. `git worktree remove` refuses untracked files but deletes ignored ones
-without asking, so:
-
-1. List ignored paths with `git -C <worktree> ls-files --others --ignored
-   --exclude-standard --directory` and decide each yourself, without asking
-   the human. Outside `.epics/`, a path may go without a copy only when it is
-   reproducible, because a documented project command or the tools themselves
-   recreate it (installed dependencies, build and test output, caches), or
-   when it is identical to the same path in `<main>` (`cmp` for a file,
-   `diff -r` for a directory), such as a `.env` copied from there. When
-   unsure, preserve it: a needless copy costs disk space, a wrong removal
-   loses work. Record in `ship.md` each path left uncopied and why: the
-   command that recreates it, or its match in `<main>`.
-2. Every other ignored path is preserved. List its files with the same command
-   without `--directory`, since a directory entry hides the files inside it,
-   and copy each to `<main>/.epics/<title>/preserved/<commit>/<path>`,
-   confirming each copy with `cmp`.
-3. Archive the handovers and confirm the copy is complete:
-
-   ```sh
-   mkdir -p <main>/.epics/<title>/releases/<commit>
-   cp -R <worktree>/.epics/<title>/. <main>/.epics/<title>/releases/<commit>
-   diff -r <worktree>/.epics/<title> <main>/.epics/<title>/releases/<commit>
-   ```
-
-Only then, running from `<main>` because the worktree directory disappears,
-remove the worktree with `git -C <main> worktree remove <worktree>` and the
-branch with `git -C <main> branch -d epic/<title>`. Never pass `--force` or
-`-D`; when Git refuses, report why and leave the resources. If cleanup stops,
-main keeps the commit; report which resources remain.

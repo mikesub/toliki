@@ -9,17 +9,19 @@ workflow, sharing one contract. Run by hand, the human chooses every phase;
 t-epic sequences them from one interactive session in which the human approves
 the spec and t-epic then decides on its own recommendations, stopping for the
 human only at escalations. The agent does the Git work with the plain
-`git` commands the contract spells out. There is no orchestrator script, helper
-script, daemon, host, database or npm dependency.
+`git` commands the contract and skills spell out. There is no orchestrator
+script, helper script, daemon, host, database or npm dependency.
 
 ## Read what the change touches
 
 - [README.md](README.md): what the workflow is and how setup works.
 - [Skills overview](skills/epic/README.md) and
   [shared contract](skills/epic/EPIC-CONTRACT.md): workspace identity,
-  handover ownership, git commands, the change fingerprint, shipping and
-  cleanup rules. The contract is the authority for skill behavior; each
-  `SKILL.md` adds only its phase's role.
+  handover ownership, shared git commands, the change fingerprint, ship's
+  authority, the current review and acceptances. The contract is the
+  authority for what more than one phase relies on; each `SKILL.md` adds its
+  phase's role, and t-ship also holds the procedure only ship runs: rebase,
+  landing gate and cleanup.
 - [setup.sh](setup.sh): how committed skills are released into user skill
   directories.
 
@@ -39,8 +41,8 @@ into an extra gate or change behavior merely to match it.
 3. Keep the skills' safety in Git's own refusals and in recorded facts: the
    full verification command's real exit status, the change fingerprint, and
    explicit human decisions in the handovers. An agent's claim is never a
-   passed check. Prefer a precise git command in the contract over new
-   tooling.
+   passed check. Prefer a precise git command in the contract, or in the
+   skill that alone runs it, over new tooling.
 4. Preserve fail-closed checks, review independence and positive proof before
    deleting work (`--ff-only`, `branch -d`, never `--force`). Never weaken
    release or cleanup checks to get a flow through.
@@ -62,6 +64,6 @@ that still looks current after the change moved, a scoped check passed off as a
 full review, an orchestrated flow that skips a human gate or leaks a builder's
 account to a reviewer), unsafe cleanup of worktrees,
 branches or ignored user data, lost work during ship's commit/rebase, git
-commands in the contract that do not do what the prose claims, setup that
-overwrites content it does not own, and tests that reach live
+commands in the contract or skills that do not do what the prose claims, setup
+that overwrites content it does not own, and tests that reach live
 systems.

@@ -20,7 +20,7 @@ recommendations, stopping for you only at escalations.
 | [t-epic](t-epic/SKILL.md) | All of the above from one session, with the human approving the spec |
 
 The [shared contract](EPIC-CONTRACT.md) defines workspaces, handovers in
-`.epics/<title>/`, the git commands each phase uses, and the change fingerprint
+`.epics/<title>/`, the git commands the phases share, and the change fingerprint
 that ties verification and review to exact code. It never chooses the next
 skill. In this repo every skill directory links the contract; `./setup.sh`
 installs each skill as a self-contained copy that carries its own.
