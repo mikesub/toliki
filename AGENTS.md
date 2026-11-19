@@ -1,8 +1,8 @@
 # Toliki project instructions
 
 These rules apply to work on **Toliki itself**, not to every project it builds.
-Codex discovers this file natively; `CLAUDE.md` links here. Use relative
-Markdown links, never `@file` includes.
+Codex discovers this file natively; `CLAUDE.md` imports it. Use relative
+Markdown links.
 
 Toliki is six local agent skills (`skills/epic/t-*`) for a human-led epic
 workflow, sharing one contract. Run by hand, the human chooses every phase;

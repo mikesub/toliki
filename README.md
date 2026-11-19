@@ -107,7 +107,7 @@ repositories.
 
 ## Developing
 
-[AGENTS.md](AGENTS.md) has the maintenance rules; `CLAUDE.md` only points to
+[AGENTS.md](AGENTS.md) has the maintenance rules; `CLAUDE.md` only imports
 it. `./test.sh` runs every suite; they are hermetic and use temporary
 repositories and homes.
 
