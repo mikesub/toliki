@@ -9,7 +9,8 @@ set -euo pipefail
 # edit or make the same change hash differently, and the landing gate's checks
 # and merge refuse each way of landing the wrong thing, ship's rebase never
 # stashes, and cleanup's listing and archive checks see what worktree removal
-# would silently delete.
+# would silently delete. The contract's verification run keeps the command's
+# own exit status, which a pipe would lose.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -367,6 +368,79 @@ if grep -qF 'Every full verification run uses' "$PROSE/EPIC-CONTRACT.md" &&
   ok_test "every phase runs the one verification command the spec can settle"
 else
   nok "a phase still discovers its own verification command"
+fi
+
+# Verification status: only the command's own exit status counts. Without
+# pipefail a pipe takes its last command's status, so a failing run trimmed
+# through tail exits 0. The contract's redirected run exits with the command's
+# own status, and with a failed cd's or a killed run's, where echoing the
+# status afterwards would leave the shell's status 0. Its log lies in the
+# ignored handover directory, so the worktree stays clean and the fingerprint
+# unchanged, where a log beside the code is untracked and would stop ship.
+C="$PROSE/EPIC-CONTRACT.md"
+if grep -qF 'Only the command'"'"'s own exit status counts, so a run whose status came from anything else is not green' "$C" &&
+  grep -qF '`<command> | tail` exits 0 when the command fails' "$C" &&
+  grep -qF 'redirect it rather than pipe it' "$C" && grep -qF 'afterwards in a separate command' "$C" &&
+  grep -qF '| `verification.log` | code and ship:' "$C"; then
+  ok_test "the contract counts only the command's own exit status and redirects long output"
+else
+  nok "the contract lost the rule that only the command's own exit status counts"
+fi
+# The run is evaluated, so it is read as the one line of the contract's code
+# block that holds it. A fresh sh, without pipefail, plays the agent's shell,
+# and stand-ins play the verification command; one that kills itself plays a
+# run a timeout kills.
+run_line="$(grep -E '^cd <worktree> && <command> ' "$BUNDLE/EPIC-CONTRACT.md" || true)"
+RUN="$(printf '%s\n' "$run_line" | sed -e 's|<worktree>|"$1"|g' -e 's|<title>|demo|g' -e 's|<command>|"$2"|g')"
+status_of() { local rc=0; sh -c "$1" sh "$2" "$3" >"$TMP/run.out" 2>&1 || rc=$?; echo "$rc"; }
+stand_in="$TMP/stand-in"
+mkdir -p "$stand_in"
+printf '#!/bin/sh\necho out\necho err >&2\nexit 3\n' >"$stand_in/fail"
+printf '#!/bin/sh\necho out\necho err >&2\n' >"$stand_in/pass"
+printf '#!/bin/sh\nkill -TERM $$\n' >"$stand_in/killed"
+chmod +x "$stand_in/fail" "$stand_in/pass" "$stand_in/killed"
+repo="$(new_epic verify)"
+printf 'two\n' >"$repo/app.txt"
+log="$repo/.epics/demo/verification.log"
+
+piped="$(status_of 'cd "$1" && "$2" 2>&1 | tail -n 40' "$repo" "$stand_in/fail")"
+if [[ "$piped" == 0 ]] && grep -qx err "$TMP/run.out"; then
+  ok_test "a failing run trimmed through a pipe exits 0"
+else
+  nok "a failing command behind a pipe exited $piped, so the rule's reason is untested"
+fi
+
+# Stop case: a failing command.
+failed="$(status_of "$RUN" "$repo" "$stand_in/fail")"
+if [[ "$(printf '%s\n' "$RUN" | wc -l)" -eq 1 && "$RUN" == *'"$1"/.epics/demo/'* &&
+  "$failed" == 3 && ! -s "$TMP/run.out" ]] && grep -qx out "$log" && grep -qx err "$log"; then
+  ok_test "the contract's redirected run exits with a failing command's own status"
+else
+  nok "the contract's verification run is missing or ambiguous, or exited $failed for a command's 3"
+fi
+
+# Pass case: a passing command, whose log leaves the clean check empty and the
+# fingerprint unchanged, where a log beside the code is untracked.
+rm -f "$log"
+before="$(fingerprint "$repo")"
+passed="$(status_of "$RUN" "$repo" "$stand_in/pass")"
+clean="$(untracked "$repo")"
+beside="$(status_of 'cd "$1" && "$2" > verification.log 2>&1' "$repo" "$stand_in/pass")"
+if [[ "$passed" == 0 && "$(fingerprint "$repo")" == "$before" && -z "$clean" ]] && grep -qx out "$log" &&
+  [[ "$beside" == 0 && "$(untracked "$repo")" == '?? verification.log' ]]; then
+  ok_test "a passing redirected run exits 0 and its log keeps the worktree clean"
+else
+  nok "a passing redirected run exited $passed, or its log changed the fingerprint or the clean check"
+fi
+
+# Stop cases: a failed cd and a killed run; an echoed status hides the kill.
+no_cd="$(status_of "$RUN" "$TMP/no-worktree" "$stand_in/pass")"
+killed="$(status_of "$RUN" "$repo" "$stand_in/killed")"
+echoed="$(status_of "$RUN"'; echo "exit $?"' "$repo" "$stand_in/killed")"
+if [[ "$no_cd" != 0 && "$killed" != 0 && "$echoed" == 0 ]] && grep -q '^exit [1-9]' "$TMP/run.out"; then
+  ok_test "a failed cd or a killed run is not green, where an echoed status exits 0"
+else
+  nok "a failed cd exited $no_cd, a killed run $killed, an echoed killed run $echoed"
 fi
 
 # Resume after landing: ship.md is written just before the fast-forward, and a

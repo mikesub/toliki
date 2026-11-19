@@ -130,8 +130,19 @@ exactly that command, never a narrower one or a stub.
 Run it in the worktree as `cd <worktree> && <command>`, compute the
 fingerprint immediately before and after, and report the command, exit status
 and fingerprint. Green means exit status 0 with the same fingerprint before and
-after; a claim without a run, a timeout or an interruption is not green. A failure that already exists on main still
-blocks shipping: fix it in this epic with a spec change, or land a fix first.
+after; a claim without a run, a timeout or an interruption is not green. A
+failure that already exists on main still blocks shipping: fix it in this epic
+with a spec change, or land a fix first.
+
+Only the command's own exit status counts, so a run whose status came from
+anything else is not green: a pipe takes its last command's status, and
+`<command> | tail` exits 0 when the command fails. For long output, redirect it
+rather than pipe it, which leaves the status the command's own, and read the
+log afterwards in a separate command:
+
+```sh
+cd <worktree> && <command> > <worktree>/.epics/<title>/verification.log 2>&1
+```
 
 ## Handover ownership
 
@@ -141,6 +152,7 @@ blocks shipping: fix it in this epic with a spec change, or land a fix first.
 | `architecture.md` | architect: optional design, files or modules, contracts, open decisions |
 | `code.md` | code: implementation, verification, replies to findings, repair dispositions, outstanding work |
 | `summary.md` | code: at most one page on the design as built, for whoever triages the findings; under t-epic, the coder returns its text and t-epic saves it unchanged |
+| `verification.log` | code and ship: the output of the latest full verification run, which each run replaces |
 | `review.md` | review: one round per review with its mode and change keys, findings and unmet requirements |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
 | `ship.md` | ship: acceptances with the change key each covers, including the dispositions t-epic records at triage, the landed commit and its verification, the ignored paths left uncopied and why |
