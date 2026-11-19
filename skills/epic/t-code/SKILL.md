@@ -16,11 +16,21 @@ documents; ask before copying ignored local settings such as `.env`, unless
 full verification as a baseline (its fingerprint is the empty hash, never a
 change key); report any failure and agree with the human how to proceed.
 
-Implement the requested scope directly, staging each new file when you create
-it. Follow an agreed architecture, and raise meaningful deviations for
-discussion. Add regression coverage for changed behavior and run focused checks
-during development. Never weaken tests to make the result pass or refactor
-unrelated code.
+Before changing code, read the code the change touches and follow its existing
+patterns. When the change spans several modules or layers, adds or changes a
+contract between components (an API, schema, data format, persisted state or
+migration), or has more than one plausible approach with real trade-offs,
+settle the approach before implementing, unless an agreed `architecture.md`
+already settles it, and write it in `code.md`'s `## Summary`: the approach,
+what it follows, and the alternative you rejected. That section becomes the
+design as built once the work is done. A requirement that proves ambiguous
+while you design goes to the human as a question, not into an interpretation.
+
+Implement the settled scope, staging each new file when you create it. Follow
+an agreed architecture, and raise meaningful deviations for discussion. Add
+regression coverage for changed behavior and run focused checks during
+development. Never weaken tests to make the result pass or refactor unrelated
+code.
 
 If the user authorizes parallel coders, give them independent units with
 exclusive file ownership and complete briefs. Wait for every coder to finish
@@ -44,18 +54,16 @@ When the work is done, check `git -C <worktree> status --untracked-files=all`:
 stage any new file that belongs to the change and ask the human about every
 other untracked file. Then run the full verification as the contract describes.
 Update `code.md` with the scope completed, key decisions, changed files, the
-contract's `Verified:` line for each full verification run, each repair's
-change or dispute when applicable, deviations and outstanding work. Keep human
-decisions distinguishable from your proposals.
+contract's `Verified:` line for each full verification run but the baseline,
+each repair's change or dispute when applicable, deviations and outstanding
+work. Keep human decisions distinguishable from your proposals.
 
 Open `code.md` with a section headed `## Summary` for whoever triages the
 review findings: at most one page on the design as built, giving the approach,
-the key decisions and trade-offs (the architect's included), any deviation from
-`architecture.md` when one exists, the main components and contracts touched,
-and the risks and known limitations. Leave out file-by-file detail. Update it
-when a repair changes any of these. Report the handovers and stop; do not
-invoke t-review, commit, or t-ship.
+the key decisions and trade-offs, any deviation from `architecture.md` when one
+exists, the main components and contracts touched, and the risks and known
+limitations. Leave out file-by-file detail. Update it when a repair changes any
+of these. Report the handovers and stop; do not invoke t-review, commit, or
+t-ship.
 
-Delegated by t-epic, decide a deviation from the architecture yourself and
-record why, since the architect decided it alone, and return each dispute as a
-question with its evidence.
+Delegated by t-epic, return each dispute as a question with its evidence.

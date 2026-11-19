@@ -23,6 +23,14 @@ requirements coverage, bugs, regressions, error handling, security, and whether
 tests prove the claimed behavior. Report concrete defects that matter; avoid
 style findings and speculative hardening.
 
+When `spec.md`'s `Walk-through:` line names a way, start the app from the
+worktree as it says and exercise each requirement whose behavior shows in the
+UI in a real browser, as a user would, then stop the app; with `Walk-through:
+none`, tests and code are the evidence, as they are for a spec written before
+that line existed. Ask the human when you need them, for example to log in. A requirement you could not exercise, because you cannot
+drive a browser or the app does not start, is `unproven` with a major finding
+saying why, never `met`.
+
 A repair check or rebase check starts from the `From:` key in its brief, which
 must be the change key of the last round in `review.md`, on its `Change key:`
 line, and both that round's saved diff and yours must hash to their keys;
@@ -31,7 +39,8 @@ otherwise stop and report the mismatch. Read your earlier rounds and the delta:
 current code, never from your memory of earlier rounds or a builder's account:
 
 - In a repair check, judge each finding named in the brief as `resolved` or
-  still `open`.
+  still `open`, one the walk-through found from the running app, not from code
+  alone.
 - In a rebase check, also read what main changed since the `From:` round's
   `Base:` in the files the change touches, `git -C <worktree> diff <that base>
   main -- <files>` with the files from `git -C <worktree> diff --name-only
@@ -57,14 +66,18 @@ rounds keep for the same defect. Rate each finding:
 
 - blocker: an unmet requirement, data loss, a security hole or a broken main
   path;
-- major: a real defect on a plausible path, or required behavior no test
-  proves;
+- major: a real defect on a plausible path, or required behavior that neither
+  a test nor the walk-through proves;
 - minor: a contained defect on an unlikely path.
 
 Follow each finding line with the triggering condition and consequence, and a
 concrete fix or test that would expose it. Report each unmet requirement as a
 blocker finding, and list verification gaps explicitly. If there are no
-qualifying defects, say so; a failing test must still be disclosed.
+qualifying defects, say so; a failing test must still be disclosed. End a full
+review with the contract's `Requirement` line for each numbered requirement,
+citing what you saw where you exercised it; for a spec written before
+requirements were numbered, give one for each requirement you identify, citing
+its words in place of `<n>`.
 
 Recompute the change key after writing. If it changed, tell the human the
 review does not apply to the current code; never replace the recorded key.

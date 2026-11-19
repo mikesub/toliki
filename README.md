@@ -26,23 +26,26 @@ what happens next; t-epic does that sequencing for you. See the
 
 `/t-epic` runs in the main checkout. You agree the spec with it and approve it:
 it asks you every open question with its recommendation and never approves the
-spec itself. It chooses on its own whether the change needs an architecture
-phase. A subagent writes the code, the verification result and, at the top of
-`code.md`, a one-page summary of the design as built. A fresh reviewer
-subagent, briefed with nothing but the epic and its worktree, reviews the
-change. t-epic triages the findings at once on its own proposal: fix every
-blocker and major and each small, local minor; defer the other minors. It shows
-you the triage and applies it without asking. The coder fixes each finding
-marked fix or disputes it with evidence; a disputed blocker or major comes to
-you at once, with the reviewer's claim and the coder's evidence side by side. A
-fresh reviewer checks only what the repair changed. Then t-epic ships.
+spec itself. It has no architecture phase: to discuss the design before
+coding, run t-spec and then t-architect by hand, in a session of their own,
+before starting t-epic, which picks up that spec for your approval. A subagent
+writes the code, the verification result and, at the top of `code.md`, a
+one-page summary of the design as built. A fresh reviewer subagent, briefed
+with nothing but the epic and its worktree, reviews the change. t-epic triages
+the findings at once on its own proposal: fix every blocker and major and each
+small, local minor; defer the other minors. It shows you the triage and applies
+it without asking. The coder fixes each finding marked fix or disputes it with
+evidence; a disputed blocker or major comes to you at once, with the reviewer's
+claim and the coder's evidence side by side. A fresh reviewer checks only what
+the repair changed. Then t-epic ships.
 
 After approval t-epic answers the subagents' questions on its own
 recommendation. It asks you only when no option is favoured or the answer would
-change the spec, before it would accept, defer or reject a blocker or major,
-and when a safety check stops it. It appends every decision to an
-`epic-log.md` beside the handovers, and its report lists your decisions and,
-separately, every one it took on its own recommendation.
+change the spec, when a reviewer needs you, say to log in, before it would
+accept, defer or reject a blocker or major, and when a safety check stops it. It
+appends every decision to an `epic-log.md` beside the handovers, and its report
+lists your decisions and, separately, every one it took on its own
+recommendation.
 
 The review cannot loop by itself. There is one full review per epic. Later
 checks judge only the repair's own diff and carry everything else forward. The
@@ -60,7 +63,10 @@ rounds t-epic stops and asks you.
   fingerprint of the exact change it tested.
 - **t-review** runs in a fresh session, reads only the spec and the code
   (never the coder's notes), runs the relevant tests itself, and records the
-  fingerprint of the change it reviewed.
+  fingerprint of the change it reviewed. A full review also starts the app as
+  the spec's walk-through says, tries each requirement it can see in a real
+  browser, and ends with one line per numbered requirement: met, unmet or
+  unproven.
 - **t-ship** makes one commit, re-verifies it, and fast-forwards local `main`
   (`--ff-only`) only when the review's fingerprint still matches the change,
   or you explicitly accept unreviewed code. It then archives the handovers and
@@ -89,6 +95,9 @@ Everything stays local: nothing is pushed, and no issue or PR is created.
 - A documented full verification command per project, ideally
   `package.json`'s `scripts.verify`; otherwise t-spec agrees one with you and
   records it in the spec.
+- For the reviewer's walk-through of a change with a UI, a harness that can
+  drive a real browser; without one, those requirements stay unproven and
+  t-epic stops for you.
 
 ## Setup
 

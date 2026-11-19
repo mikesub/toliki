@@ -9,8 +9,8 @@ contract into target projects.
 Perform the invoked skill only; a phase never invokes another. Run by hand,
 each phase discusses its result and stops, and the human chooses what follows.
 Only t-epic sequences phases: one interactive session that talks to the human,
-delegates architecture, coding and review to subagents, and stops for the human
-at the gates it defines. Use decisions already agreed in the conversation.
+delegates coding and review to subagents, and stops for the human at the gates
+it defines. Use decisions already agreed in the conversation.
 Resolve missing requirements with the human, and record decisions in the owning
 document before handing over. Do not invent requirements or expand into rare
 edge cases without the user's agreement. Project instructions still apply.
@@ -149,11 +149,11 @@ cd <worktree> && <command> > <worktree>/.epics/<title>/verification.log 2>&1
 
 | File | Owner and purpose |
 | --- | --- |
-| `spec.md` | spec: requirements, clarifications, accepted scope and deferrals; under t-epic, the human's approval, with the approved copy in `spec.approved.md` |
+| `spec.md` | spec: numbered requirements, the `Walk-through:` line, clarifications, accepted scope and deferrals; under t-epic, the human's approval, with the approved copy in `spec.approved.md` |
 | `architecture.md` | architect: optional design, files or modules, contracts, open decisions |
 | `code.md` | code: a `## Summary` of the design as built first, then implementation, `Verified:` lines, each repair's change or dispute, outstanding work |
 | `verification.log` | code and ship: the output of the latest full verification run, which each run replaces |
-| `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines |
+| `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines, and a full review's `Requirement` lines last |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
 | `ship.md` | ship: `Accepted:` lines, including those t-epic writes at triage, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
 | `epic-log.md` | t-epic: an append-only log of its decisions, guard values, triages, code rounds and stops |
@@ -170,6 +170,14 @@ the handover directory, never the architecture or coding narratives.
 ## Recorded lines
 
 Gates read these lines, so write each record as one line in exactly its form.
+Spec records in `spec.md` how the change can be seen working as the first line,
+or the second when there is nothing to exercise in a UI:
+
+```text
+Walk-through: <how to start the app and where to look>
+Walk-through: none
+```
+
 Code writes a `Verified:` line in `code.md` after every full verification run
 but the baseline, and ship one in `ship.md` for the run that lands; a run whose
 fingerprint moved is not green and gets none:
@@ -188,6 +196,14 @@ From: change <fingerprint> spec <spec-hash>
 Base: <commit>
 Change key: change <fingerprint> spec <spec-hash>
 <ID> <blocker | major | minor> <open | resolved | carried>: <file:line> <claim in one line>
+```
+
+A full review ends with one line per numbered requirement in `spec.md`, one
+marked withdrawn aside; checks do not repeat them. `unmet` always has a blocker
+finding and `unproven` a major one:
+
+```text
+Requirement <n>: <met | unmet | unproven>; <the test, file:line or walk-through that shows it, or the finding ID>
 ```
 
 Each acceptance is a line in `ship.md`:

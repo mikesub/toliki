@@ -17,7 +17,9 @@ set -euo pipefail
 # cleanup commands are stated once, in t-ship, and not again in the contract.
 # The records gates read are literal lines in code blocks of the file that owns
 # them, and t-epic's main checkout guard is one hash that sees both a second
-# edit and a new untracked file.
+# edit and a new untracked file. A full review accounts for every numbered
+# requirement in one line each, and t-epic's round check and ship's step 1
+# catch a requirement it left out.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -1123,11 +1125,14 @@ fi
 
 # Recorded lines: each record a gate reads is a literal line in a code block of
 # the file that owns it, the contract for what several phases write or read,
-# t-ship and t-epic for their own, and no other file restates it there.
+# t-ship and t-epic for their own, and no other file restates it there. A record
+# with two forms, such as the walk-through, is those two lines and no other.
 drift=""
-owns() { # owner under $BUNDLE, its literal line
-  local owner="$1" line="$2" prefix="${2%%:*}:" file
-  [[ "$(code_line "$BUNDLE/$owner" "$prefix")" == "$line" ]] || drift="$drift [$owner: $line]"
+owns() { # owner under $BUNDLE, its literal line or lines, which share a prefix
+  local owner="$1" prefix="${2%%:*}:" want file
+  shift
+  want="$(printf '%s\n' "$@")"
+  [[ "$(code_lines "$BUNDLE/$owner" "$prefix")" == "$want" ]] || drift="$drift [$owner: $want]"
   for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
     [[ "$file" == "$BUNDLE/$owner" || -z "$(code_lines "$file" "$prefix")" ]] ||
       drift="$drift [${file#"$BUNDLE/"} restates $prefix]"
@@ -1140,14 +1145,16 @@ owns EPIC-CONTRACT.md 'From: change <fingerprint> spec <spec-hash>'
 owns EPIC-CONTRACT.md 'Base: <commit>'
 owns EPIC-CONTRACT.md 'Change key: change <fingerprint> spec <spec-hash>'
 owns EPIC-CONTRACT.md '<ID> <blocker | major | minor> <open | resolved | carried>: <file:line> <claim in one line>'
+owns EPIC-CONTRACT.md 'Requirement <n>: <met | unmet | unproven>; <the test, file:line or walk-through that shows it, or the finding ID>'
+owns EPIC-CONTRACT.md 'Walk-through: <how to start the app and where to look>' 'Walk-through: none'
 owns t-ship/SKILL.md 'Commit: <commit>'
 owns t-ship/SKILL.md 'Left uncopied: <path>; <the command that recreates it, or its match in <main>>'
 owns t-epic/SKILL.md 'Decision: <what was asked> -> <the answer>; by <the human | recommendation>'
 owns t-epic/SKILL.md 'Guard: <before | after> <skill and mode>; change <fingerprint> spec <spec-hash>; main <guard hash>'
 owns t-epic/SKILL.md 'Triage: round <n>; fix <IDs>; defer <IDs>'
-owns t-epic/SKILL.md 'Code round: <k> of 2'
+owns t-epic/SKILL.md 'Code round: <k>'
 owns t-epic/SKILL.md 'Stop: <why you stopped for the human>'
-grep -qF 'append `Approved for t-epic on <date>; route: <architect or code>` to `spec.md`' "$PROSE/t-epic/SKILL.md" ||
+grep -qF 'append `Approved for t-epic on <date>` to `spec.md`' "$PROSE/t-epic/SKILL.md" ||
   drift="$drift [t-epic: approval line]"
 if [[ -z "$drift" ]]; then
   ok_test "every record a gate reads is one literal line in its owner's code block"
@@ -1159,10 +1166,13 @@ fi
 missing=""
 for phrase in '`code.md` must open with its `## Summary`, and its last `Verified:` line must show `exit 0` and the change key you compute' \
   'confirm from its round lines its mode, a check'"'"'s `From:` key, a `Change key:` equal to the one you computed before launching it' \
+  'and in a full review a `Requirement` line for every numbered requirement in `spec.md`. Otherwise the round is void' \
+  'and the `Walk-through:` line. Ask the human to approve the spec and wait' \
   'write each deferral as an `Accepted:` line by t-epic'"'"'s proposal'; do
   grep -qF -- "$phrase" "$PROSE/t-epic/SKILL.md" || missing="$missing [t-epic: $phrase]"
 done
 for phrase in 'List the last round'"'"'s finding lines marked `open` or `carried`, unmet requirements included' \
+  'each numbered requirement in `spec.md` with no `Requirement` line in the last full review, which counts as unmet' \
   'each needs an `Accepted:` line in `ship.md` that still applies' \
   'an `Accepted:` line for the unreviewed change' \
   'Write the green run'"'"'s `Verified:` line in `ship.md`, and with it the line the landed check reads' \
@@ -1174,13 +1184,20 @@ for phrase in 'Gates read these lines, so write each record as one line in exact
   'the `From:` line only in a check' 'has the current change key on its `Change key:` line' \
   '`From:` line holds the previous round'"'"'s change key with the same spec hash' \
   'Record every acceptance in `ship.md` as an `Accepted:` line with the change key it covers, for a finding that of the last round' \
-  'An acceptance never applies to another key'; do
+  'An acceptance never applies to another key' \
+  'Spec records in `spec.md` how the change can be seen working as the first line, or the second when there is nothing to exercise in a UI' \
+  'A full review ends with one line per numbered requirement in `spec.md`, one marked withdrawn aside; checks do not repeat them' \
+  '`unmet` always has a blocker finding and `unproven` a major one'; do
   grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
 done
-grep -qF 'the contract'"'"'s `Verified:` line for each full verification run' "$PROSE/t-code/SKILL.md" ||
+grep -qF 'the contract'"'"'s `Verified:` line for each full verification run but the baseline' "$PROSE/t-code/SKILL.md" ||
   missing="$missing [t-code: Verified line]"
 grep -qF 'Follow each finding line with the triggering condition' "$PROSE/t-review/SKILL.md" ||
   missing="$missing [t-review: finding line]"
+grep -qF 'End a full review with the contract'"'"'s `Requirement` line for each numbered requirement' "$PROSE/t-review/SKILL.md" ||
+  missing="$missing [t-review: Requirement lines]"
+grep -qF 'record it as the contract'"'"'s `Walk-through:` line' "$PROSE/t-spec/SKILL.md" ||
+  missing="$missing [t-spec: Walk-through line]"
 if [[ -z "$missing" ]]; then
   ok_test "each gate names the recorded line it reads"
 else
@@ -1283,6 +1300,104 @@ if [[ "$before_acceptance" == 'R2 R3 ' && -z "$(unaccepted "$review" "$ship")" ]
   ok_test "ship needs an Accepted: line for each open or carried finding, and none for a resolved one"
 else
   nok "ship's step 1 misread the finding or Accepted: lines (before: $before_acceptance)"
+fi
+
+# Requirement lines: a full review ends with one per numbered requirement of
+# spec.md, a withdrawn one aside, and checks do not repeat them. t-epic voids a
+# full review round that leaves one out, and ship's step 1 takes a requirement
+# the last full review leaves out for unmet, needing an acceptance. The specs
+# here number their requirements as a list and mark a withdrawn one in its
+# words; a spec written before numbering has no numbers, so its review, whose
+# lines cite the requirements' words, neither fails nor needs them.
+REQUIREMENT="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Requirement ' || true)"
+requirement() { # n, status, evidence
+  fill "$REQUIREMENT" n="$1" "met | unmet | unproven=$2" "the test, file:line or walk-through that shows it, or the finding ID=$3"
+}
+numbered() { grep -E '^[0-9]+\. ' "$1" | grep -vi withdrawn | sed -E 's/^([0-9]+)\..*/\1/' || true; }
+last_full() { # review.md: the last round whose mode is full review
+  awk -v head="${ROUND%%<n>*}" -v mode=': full review' '
+    index($0, head) == 1 { full = (substr($0, length($0) - length(mode) + 1) == mode); if (full) buf = "" }
+    full { buf = buf $0 "\n" } END { printf "%s", buf }' "$1"
+}
+unlisted() { # spec.md, review.md: the numbered requirements the last full review has no line for
+  local full n
+  full="$(last_full "$2")"
+  for n in $(numbered "$1"); do
+    grep -q "^${REQUIREMENT%%<n>*}$n: " <<<"$full" || printf '%s ' "$n"
+  done
+}
+full_round_ok() { round_is "$1" 'full review' - "$3" && [[ -z "$(unlisted "$2" "$1")" ]]; } # review.md, spec.md, key
+unaccepted_requirements() { # spec.md, review.md, ship.md
+  local n
+  for n in $(unlisted "$1" "$2"); do
+    sed -n "s/^${ACCEPTED%%<*}\([^;]*\);.*/\1/p" "$3" | grep -qxF "${REQUIREMENT%% <n>*} $n" || printf '%s ' "$n"
+  done
+}
+reqs="$TMP/requirements"
+mkdir -p "$reqs"
+printf '# Saved searches\n\n1. A search can be saved under a name.\n2. Saved searches survive a restart.\n3. Withdrawn: a saved search can be exported.\n4. A saved search can be deleted.\n' >"$reqs/spec.md"
+printf '# Saved searches\n\nA search can be saved under a name and survives a restart.\n' >"$reqs/legacy.md"
+{
+  round 1 'full review' - base1 "$K1"
+  finding R1 blocker open
+  finding R2 major open
+  requirement 1 met 'tests/save.test.js:12'
+  requirement 2 unmet R1
+  requirement 4 unproven R2
+} >"$reqs/complete.md"
+cp "$reqs/complete.md" "$reqs/checked.md"
+{
+  round 2 'repair check' "$K1" base1 "$K2"
+  finding R1 blocker resolved
+  finding R2 major open
+} >>"$reqs/checked.md"
+{
+  round 1 'full review' - base1 "$K1"
+  finding R1 blocker open
+  requirement 1 met 'tests/save.test.js:12'
+  requirement 2 unmet R1
+} >"$reqs/short.md"
+cp "$reqs/short.md" "$reqs/short-checked.md"
+{
+  round 2 'repair check' "$K1" base1 "$K2"
+  finding R1 blocker resolved
+  requirement 4 met 'walked through /searches'
+} >>"$reqs/short-checked.md"
+{
+  round 1 'full review' - base1 "$K1"
+  requirement 'A search can be saved under a name' met 'tests/save.test.js:12'
+  requirement 'it survives a restart' met 'tests/restart.test.js:8'
+} >"$reqs/legacy-review.md"
+
+# Pass cases: a full review with a line for each numbered requirement, the
+# withdrawn one aside, passes t-epic's round check, and still covers the change
+# for ship after a check that repeats none; so does a pre-numbering spec's.
+if [[ -n "$REQUIREMENT" ]] && full_round_ok "$reqs/complete.md" "$reqs/spec.md" "$K1" &&
+  [[ -z "$(unlisted "$reqs/spec.md" "$reqs/checked.md")" ]] &&
+  full_round_ok "$reqs/legacy-review.md" "$reqs/legacy.md" "$K1"; then
+  ok_test "a full review with a line per numbered requirement passes, a withdrawn one aside"
+else
+  nok "t-epic's round check or ship's step 1 refused a full review that lists every requirement"
+fi
+# Stop cases: t-epic voids a full review that leaves out requirement 4, and a
+# later check that lists it does not fill the gap, since a check judges only
+# its delta.
+if ! full_round_ok "$reqs/short.md" "$reqs/spec.md" "$K1" && [[ "$(unlisted "$reqs/spec.md" "$reqs/short.md")" == '4 ' &&
+  "$(unlisted "$reqs/spec.md" "$reqs/short-checked.md")" == '4 ' ]]; then
+  ok_test "t-epic voids a full review that leaves out a numbered requirement, and a check cannot fill it"
+else
+  nok "a full review that left out a numbered requirement passed (unlisted: $(unlisted "$reqs/spec.md" "$reqs/short.md"))"
+fi
+# Stop and pass case: ship needs an acceptance for the left-out requirement, as
+# for an unmet one, and the human's Accepted: line clears it.
+: >"$reqs/ship.md"
+before_acceptance="$(unaccepted_requirements "$reqs/spec.md" "$reqs/short-checked.md" "$reqs/ship.md")"
+fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=Requirement 4' fingerprint=2222222222222222222222222222222222222222 \
+  spec-hash="$spec" "the human | t-epic's proposal=the human" "their words, or the reason=checked it myself" >"$reqs/ship.md"
+if [[ "$before_acceptance" == '4 ' && -z "$(unaccepted_requirements "$reqs/spec.md" "$reqs/short-checked.md" "$reqs/ship.md")" ]]; then
+  ok_test "ship takes a requirement the full review left out for unmet until it is accepted"
+else
+  nok "ship's step 1 missed a requirement the full review left out (before: $before_acceptance)"
 fi
 
 if [[ $FAIL -eq 0 ]]; then

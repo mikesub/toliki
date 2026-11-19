@@ -22,11 +22,13 @@ there is nothing to ship. If a rebase is in progress, continue with step 3.
 1. Review. Check that `review.md` holds a current review of the current change
    key, as the contract defines one, and handle a missing or stale review as
    the contract requires. List the last round's finding lines marked `open`
-   or `carried`, unmet requirements included, and any open decisions in the
-   handovers; each needs an `Accepted:` line in `ship.md` that still applies:
-   the human's explicit acceptance, or for a minor finding t-epic's deferral on
-   its triage proposal, and `code.md` dispositions never clear a finding.
-   Such acceptances t-epic recorded at triage count; do not ask again.
+   or `carried`, unmet requirements included, each numbered requirement in
+   `spec.md` with no `Requirement` line in the last full review, which counts
+   as unmet, and any open decisions in the handovers; each needs an
+   `Accepted:` line in `ship.md` that still applies: the human's explicit
+   acceptance, or for a minor finding t-epic's deferral on its triage
+   proposal, and `code.md` dispositions never clear a finding. Such
+   acceptances t-epic recorded at triage count; do not ask again.
 2. Commit. If `git -C <worktree> status --porcelain --untracked-files=all`
    lists untracked files, stop and ask the human to stage, move or ignore
    them. Commit every tracked edit, which is exactly what the fingerprint

@@ -8,7 +8,10 @@ set -euo pipefail
 # question tool when it has one; t-epic keeps the spec as the human's gate and
 # decides the rest on its recommendations, keeps an append-only log, and states
 # delegation in every brief; code.md carries the design summary, and a repair
-# answers findings by fixing or disputing them.
+# answers findings by fixing or disputing them. t-epic has no architecture
+# phase, t-code settles a wide change's approach before implementing, the spec
+# numbers its requirements for good, and a full review exercises the change in
+# a real browser and fails closed when it cannot.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -240,6 +243,7 @@ for phrase in 'You own `.epics/<title>/epic-log.md`: only ever append to it, and
   'every decision, each triage, each code round, each stop for the human, and the guard before and after each delegated phase' \
   '`change none` before the first change since the empty hash is never a change key' \
   'start from `epic-log.md` and check it against the handovers' 'read off the log' \
+  'Append the log'"'"'s last lines before ship'"'"'s archive step; after it, read the log from `<main>/.epics/<title>/releases/<commit>/` and append nothing' \
   'never pass a subagent'"'"'s report, `code.md`, `epic-log.md`'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
@@ -286,7 +290,7 @@ if closing_ok "$TMP/closing.md" 'Delegated by t-epic,' && ! closing_ok "$TMP/int
 else
   nok "the closing-paragraph check misjudged its samples"
 fi
-for pair in 't-architect:Delegated by t-epic,' 't-code:Delegated by t-epic,' \
+for pair in 't-code:Delegated by t-epic,' \
   't-spec:Run within t-epic'"'"'s session,' 't-ship:Run within t-epic'"'"'s session,'; do
   name="${pair%%:*}" first="${pair#*:}"
   if closing_ok "$BUNDLE/$name/SKILL.md" "$first"; then
@@ -295,10 +299,137 @@ for pair in 't-architect:Delegated by t-epic,' 't-code:Delegated by t-epic,' \
     nok "$name interleaves what applies under t-epic, or its closing paragraph does not start '$first'"
   fi
 done
-if ! paragraphs "$BUNDLE/t-review/SKILL.md" | grep -qE "$MODE"; then
-  ok_test "t-review has no mode that applies only under t-epic"
+# t-review states nothing apart for t-epic, and t-epic never delegates
+# t-architect, which a human runs by hand, so neither has such a paragraph;
+# t-architect names neither t-epic nor delegation at all.
+for name in t-architect t-review; do
+  if ! paragraphs "$BUNDLE/$name/SKILL.md" | grep -qE "$MODE"; then
+    ok_test "$name has no mode that applies only under t-epic"
+  else
+    nok "$name switches mode under t-epic"
+  fi
+done
+if ! grep -qi -e 't-epic' -e 'delegat' -e 'subagent' "$BUNDLE/t-architect/SKILL.md"; then
+  ok_test "t-architect runs by hand only and names no delegation"
 else
-  nok "t-review switches mode under t-epic"
+  nok "t-architect describes running under t-epic or delegated"
+fi
+
+# t-epic has no architecture phase: it delegates only t-code and t-review, names
+# t-architect only to keep it out of its own session, chooses no route, and
+# runs six steps, each reference naming the step it means. A human who wants a
+# say in the design runs t-architect by hand, before t-epic.
+missing=""
+grep -qF 'delegate t-code and t-review to subagents. Never run t-architect or t-code in this session' "$E" ||
+  missing="$missing [t-epic: delegates t-code and t-review]"
+grep -qF 'A session that has already run either for this epic cannot run t-epic for it' "$E" ||
+  missing="$missing [t-epic: a session that ran a builder phase cannot orchestrate]"
+[[ "$(grep -oi 'architect' "$BUNDLE/t-epic/SKILL.md" | wc -l | tr -d ' ')" == 1 ]] ||
+  missing="$missing [t-epic names an architect beyond keeping it out of its session]"
+grep -qi 'route' "$E" && missing="$missing [t-epic: route]"
+steps="$(sed -n 's/^\([0-9][0-9]*\. [A-Za-z]*\).*/\1/p' "$BUNDLE/t-epic/SKILL.md" | tr '\n' ' ')"
+[[ "$steps" == '1. Spec 2. Code 3. Review 4. Triage 5. Repair 6. Ship ' ]] || missing="$missing [t-epic steps: $steps]"
+for phrase in 'a refreshed approved copy (step 1)' 'Check the result as in step 2' \
+  'With no open findings, go to step 6' 'With nothing to fix, go to step 6' \
+  'go to step 6; otherwise triage what the check reports (step 4)' 'repair check of the repaired findings (step 5)'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+for n in $(grep -oE 'step [0-9]+' "$E" | sed 's/^step //'); do
+  [[ "$n" -ge 1 && "$n" -le 6 ]] || missing="$missing [t-epic: step $n]"
+done
+description="$(grep '^description: ' "$BUNDLE/t-epic/SKILL.md")"
+[[ "$description" == *'delegate coding and independent review to subagents'* && "$description" != *rchitect* ]] ||
+  missing="$missing [t-epic description]"
+grep -qF 'delegates coding and review to subagents' "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: delegates]"
+grep -qF 'run t-spec and then t-architect by hand, in a session of their own, before starting t-epic' "$TMP/prose/README.md" ||
+  missing="$missing [README: t-architect by hand]"
+grep -qF 'run t-spec and t-architect by hand first' "$PROSE/README.md" || missing="$missing [overview: t-architect by hand]"
+for file in "$TMP/prose/README.md" "$TMP/prose/AGENTS.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
+  for phrase in 'delegates architecture' 'delegate architecture' 'delegate t-architect' 'architecture phase on its own' \
+    'whether the change needs an architecture' 'architect decided' 'the architect'"'"'s included' \
+    'the architect'"'"'s decision' 'architect first'; do
+    grep -qiF -- "$phrase" "$file" && missing="$missing [${file#"$TMP/prose/"}: $phrase]"
+  done
+done
+if [[ -z "$missing" ]]; then
+  ok_test "t-epic has no architecture phase or route, and its six steps are referenced by the right numbers"
+else
+  nok "an architecture phase or a stale step number came back:$missing"
+fi
+
+# t-code settles the approach before implementing a change that is wide, adds or
+# changes a contract, or has real alternatives, and writes it in code.md's
+# summary, which becomes the design as built; an agreed architecture already
+# settles it, and an ambiguous requirement goes back as a question.
+T="$PROSE/t-code/SKILL.md"
+missing=""
+for phrase in 'Before changing code, read the code the change touches and follow its existing patterns' \
+  'When the change spans several modules or layers, adds or changes a contract between components (an API, schema, data format, persisted state or migration), or has more than one plausible approach with real trade-offs, settle the approach before implementing' \
+  'unless an agreed `architecture.md` already settles it' \
+  'write it in `code.md`'"'"'s `## Summary`: the approach, what it follows, and the alternative you rejected' \
+  'That section becomes the design as built once the work is done' \
+  'A requirement that proves ambiguous while you design goes to the human as a question, not into an interpretation' \
+  'Implement the settled scope' 'Follow an agreed architecture, and raise meaningful deviations for discussion'; do
+  grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
+done
+grep -qF 'Implement the requested scope directly' "$T" && missing="$missing [t-code: implements directly]"
+grep -qF 'Delegated by t-epic, return each dispute as a question with its evidence.' "$T" ||
+  missing="$missing [t-code: delegated paragraph]"
+if [[ -z "$missing" ]]; then
+  ok_test "t-code settles a wide change's approach in code.md before implementing it"
+else
+  nok "t-code's design guidance drifted:$missing"
+fi
+
+# Requirements are numbered for good, so later phases cite them: t-spec numbers
+# requirements and acceptance criteria and never reuses or renumbers one, and a
+# review of an older spec without numbers still gives a line per requirement.
+missing=""
+for phrase in 'Number the requirements and acceptance criteria in one sequence' 'so later phases cite them by number' \
+  'Once the spec is handed over, a number is never reused or renumbered: a later change adds numbers or marks one withdrawn'; do
+  grep -qF -- "$phrase" "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: $phrase]"
+done
+grep -qF 'for a spec written before requirements were numbered, give one for each requirement you identify, citing its words in place of `<n>`' \
+  "$PROSE/t-review/SKILL.md" || missing="$missing [t-review: unnumbered spec]"
+if [[ -z "$missing" ]]; then
+  ok_test "requirements are numbered for good, and an unnumbered spec still gets its lines"
+else
+  nok "requirement numbering drifted:$missing"
+fi
+
+# A full review exercises the change as the spec's walk-through says, in a real
+# browser, asks the human for what only they can do, such as logging in, and
+# fails closed: a requirement it could not exercise is unproven with a major
+# finding, never met. t-epic asks the human for that and resumes the same
+# reviewer within its round, and the reviewer still edits nothing.
+R="$PROSE/t-review/SKILL.md"
+missing=""
+for phrase in 'When `spec.md`'"'"'s `Walk-through:` line names a way, start the app from the worktree as it says and exercise each requirement whose behavior shows in the UI in a real browser, as a user would' \
+  'with `Walk-through: none`, tests and code are the evidence' 'Ask the human when you need them, for example to log in' \
+  'as they are for a spec written before that line existed' \
+  'A requirement you could not exercise, because you cannot drive a browser or the app does not start, is `unproven` with a major finding saying why, never `met`' \
+  'one the walk-through found from the running app, not from code alone' \
+  'required behavior that neither a test nor the walk-through proves' 'citing what you saw where you exercised it' \
+  'Never edit code, tests, the index or Git history' 'Recompute the change key after writing'; do
+  grep -qF -- "$phrase" "$R" || missing="$missing [t-review: $phrase]"
+done
+grep -qF 'required behavior no test proves' "$R" && missing="$missing [t-review: only a test proves]"
+for phrase in 'when only they can act, such as to log a reviewer in' \
+  'A finding that the reviewer could not exercise the change is not the coder'"'"'s to fix: stop for the human' \
+  'or makes the walk-through possible for a repair check of that finding' \
+  'Every review round gets a fresh reviewer, resumed only within its round'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -qF 'Agree with the human how the change can be seen working' "$PROSE/t-spec/SKILL.md" ||
+  missing="$missing [t-spec: walk-through]"
+for phrase in 'tries each requirement it can see in a real browser' 'a harness that can drive a real browser' \
+  'when a reviewer needs you, say to log in'; do
+  grep -qF -- "$phrase" "$TMP/prose/README.md" || missing="$missing [README: $phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "a full review walks the change through in a real browser and fails closed"
+else
+  nok "the reviewer's walk-through drifted:$missing"
 fi
 
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
@@ -308,6 +439,16 @@ for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
     ok_test "${file#"$ROOT/"} is harness-neutral"
   fi
 done
+products=""
+for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
+  grep -qiE 'chrome|chromium|firefox|safari|webkit|playwright|puppeteer|selenium|cypress' "$file" &&
+    products="$products ${file#"$BUNDLE/"}"
+done
+if [[ -z "$products" ]]; then
+  ok_test "no skill or the contract names a browser product"
+else
+  nok "a browser product is named in:$products"
+fi
 
 if [[ $FAIL -eq 0 ]]; then
   printf '%d assertions passed\n' "$PASS"

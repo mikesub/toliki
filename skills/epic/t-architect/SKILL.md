@@ -27,7 +27,3 @@ unannounced architectural interpretation.
 Present the design, discuss it, and update the architecture with agreed changes.
 Record which choices were agreed and which remain proposals. Stop after the
 handover; do not implement or launch t-code.
-
-Delegated by t-epic, settle the design choices yourself instead of discussing
-them, recording each with its reason as the architect's decision, and return
-only requirement questions, since those are not the architect's to settle.

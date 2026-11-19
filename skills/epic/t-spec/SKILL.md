@@ -20,11 +20,16 @@ session opened in main.
 
 Write or refine `spec.md` with the goal, observable requirements, acceptance
 criteria, relevant constraints, non-goals, accepted trade-offs, and
-clarifications. Include unresolved questions explicitly; do not portray a
-proposal as agreement. Keep enough context for a fresh reader to implement and
-review without this conversation. Do not repeat the project's standing
-instructions. If the project does not name exactly one full verification
-command, agree it with the human and record it in `spec.md`.
+clarifications. Number the requirements and acceptance criteria in one
+sequence, a numbered list being enough, so later phases cite them by number.
+Once the spec is handed over, a number is never reused or renumbered: a later
+change adds numbers or marks one withdrawn. Include unresolved questions
+explicitly; do not portray a proposal as agreement. Keep enough context for a
+fresh reader to implement and review without this conversation. Do not repeat
+the project's standing instructions. If the project does not name exactly one
+full verification command, agree it with the human and record it in `spec.md`.
+Agree with the human how the change can be seen working, and record it as the
+contract's `Walk-through:` line.
 
 Present the result for the human to inspect and discuss. Apply requested
 refinements to `spec.md`. Report the spec and worktree paths and any remaining
