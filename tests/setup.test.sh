@@ -39,6 +39,8 @@ for cli in claude codex; do
   chmod +x "$TMP/bin/$cli"
 done
 export PATH="$TMP/bin:$PATH"
+# A caller's Git environment (a hook's GIT_DIR) must not reach the fixture repository.
+unset $(git rev-parse --local-env-vars) XDG_CONFIG_HOME
 export GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 export GIT_AUTHOR_NAME=Fixture GIT_AUTHOR_EMAIL=fixture@example.invalid
 export GIT_COMMITTER_NAME=Fixture GIT_COMMITTER_EMAIL=fixture@example.invalid

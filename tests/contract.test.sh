@@ -15,7 +15,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
 TMP="$(mktemp -d "${TMPDIR:-/tmp}/toliki-contract.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
-export HOME="$TMP/home" GIT_CONFIG_NOSYSTEM=1
+# A caller's Git environment (a hook's GIT_DIR, a config outside $HOME) must not reach these repositories.
+unset $(git rev-parse --local-env-vars) XDG_CONFIG_HOME
+export HOME="$TMP/home" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL="$TMP/home/.gitconfig"
 mkdir -p "$HOME"
 git config --global user.name test
 git config --global user.email test@example.invalid
