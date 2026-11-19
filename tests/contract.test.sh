@@ -10,7 +10,9 @@ set -euo pipefail
 # and merge refuse each way of landing the wrong thing, ship's rebase never
 # stashes, and cleanup's listing and archive checks see what worktree removal
 # would silently delete. The contract's verification run keeps the command's
-# own exit status, which a pipe would lose.
+# own exit status, which a pipe would lose. Creating an epic refuses a title an
+# earlier epic's archive holds, which Git alone would reuse and ship's landed
+# shortcut would take for landed.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -463,6 +465,131 @@ if [[ "$(fingerprint "$wt")" == "$EMPTY" ]] && git -C "$main" merge-base --is-an
   ok_test "after landing the change is empty and main contains the recorded commit"
 else
   nok "a landed epic did not show an empty change and a contained commit"
+fi
+
+# Title reuse: Git refuses only an existing branch or path, and ship removes
+# both, so only the archive in the main checkout marks a title an earlier epic
+# shipped under. The creation command is evaluated, so it is read as the one
+# line of the contract's code block that holds it.
+create_line="$(grep -F 'git -C <main> worktree add ' "$BUNDLE/EPIC-CONTRACT.md" || true)"
+CREATE="$(printf '%s\n' "$create_line" | sed -e 's|<main>|"$1"|g' -e 's|<title>|"$2"|g' -e 's|<repo>|"$3"|g')"
+create() { sh -c "$CREATE" sh "$1" "$2" "$(basename "$1")" >/dev/null 2>&1; }
+has_branch() { git -C "$1" rev-parse -q --verify "refs/heads/epic/$2" >/dev/null; }
+# A main checkout app whose epics live in worktrees/app beside it.
+new_main() {
+  local main="$TMP/$1/app"
+  git init -q "$main"
+  printf 'one\n' >"$main/app.txt"
+  git -C "$main" add app.txt
+  git -C "$main" commit -qm base
+  printf '/.epics/\n' >>"$main/$(git -C "$main" rev-parse --git-path info/exclude)"
+  printf '%s\n' "$main"
+}
+# Epic demo is created, lands and is archived as the contract describes; cleanup
+# then stops before removing the worktree (archived), before deleting the branch
+# (removed), or not at all (done). Prints the landed commit.
+ship_demo() {
+  local main="$1" wt commit
+  wt="$(dirname "$main")/worktrees/app/demo"
+  create "$main" demo || return 1
+  mkdir -p "$wt/.epics/demo"
+  printf 'first spec\n' >"$wt/.epics/demo/spec.md"
+  printf 'first\n' >>"$wt/app.txt"
+  git -C "$wt" commit -qam first || return 1
+  commit="$(git -C "$wt" rev-parse HEAD)"
+  printf 'landed %s\n' "$commit" >"$wt/.epics/demo/ship.md"
+  land "$main" "$commit" || return 1
+  mkdir -p "$main/.epics/demo/releases/$commit"
+  cp -R "$wt/.epics/demo/." "$main/.epics/demo/releases/$commit"
+  diff -r "$wt/.epics/demo" "$main/.epics/demo/releases/$commit" >/dev/null || return 1
+  if [[ "$2" != archived ]]; then git -C "$main" worktree remove "$wt" || return 1; fi
+  if [[ "$2" == done ]]; then git -C "$main" branch -qd epic/demo || return 1; fi
+  printf '%s\n' "$commit"
+}
+
+# Stop case: epic demo shipped and was cleaned up, so creating demo again
+# creates nothing.
+main="$(new_main reuse)"
+old="$(ship_demo "$main" done)" || old=""
+wt="$TMP/reuse/worktrees/app/demo"
+if [[ "$(printf '%s\n' "$create_line" | wc -l)" -eq 1 && -n "$old" && -f "$main/.epics/demo/releases/$old/ship.md" ]] &&
+  ! has_branch "$main" demo && [[ ! -e "$wt" ]] &&
+  ! create "$main" demo && ! has_branch "$main" demo && [[ ! -e "$wt" ]]; then
+  ok_test "the creation command refuses a title an earlier epic archived, before creating anything"
+else
+  nok "the creation command is missing or ambiguous, or created an epic under an archived title"
+fi
+
+# Why: Git alone creates the epic again, and the new epic's real change sits
+# beside an archived ship.md whose commit main contains, so ship's landed
+# shortcut alone cannot tell the two epics apart.
+if [[ -n "$old" ]] && git -C "$main" worktree add -q -b epic/demo "$wt" main 2>/dev/null &&
+  printf 'second\n' >>"$wt/app.txt" && [[ "$(fingerprint "$wt")" != "$EMPTY" ]] &&
+  grep -qF "$old" "$main/.epics/demo/releases/$old/ship.md" && git -C "$main" merge-base --is-ancestor "$old" main; then
+  ok_test "Git alone reuses the title, and its archived commit on main looks landed beside a real change"
+else
+  nok "Git refused the reused title, or the archived commit did not look landed, so the stop case's reason is untested"
+fi
+
+# Pass cases: a fresh title gets its worktree on its branch, and a spec the
+# human keeps under a title in the main checkout is no archive.
+mkdir -p "$main/.epics/drafted"
+printf 'brought spec\n' >"$main/.epics/drafted/spec.md"
+if create "$main" other && [[ "$(git -C "$TMP/reuse/worktrees/app/other" branch --show-current)" == epic/other ]] &&
+  create "$main" drafted && [[ "$(git -C "$TMP/reuse/worktrees/app/drafted" branch --show-current)" == epic/drafted ]] &&
+  [[ "$(cat "$main/.epics/drafted/spec.md")" == 'brought spec' ]]; then
+  ok_test "a fresh title, or one with only a brought spec in main, gets its worktree"
+else
+  nok "the creation command refused a fresh title or a title with only a brought spec"
+fi
+
+# Stop case: cleanup preserves ignored files before it archives the handovers,
+# so preserved files alone also mark a shipped title.
+mkdir -p "$main/.epics/kept/preserved/c1"
+printf 'TOKEN=kept\n' >"$main/.epics/kept/preserved/c1/.env"
+if ! create "$main" kept && ! has_branch "$main" kept && [[ ! -e "$TMP/reuse/worktrees/app/kept" ]]; then
+  ok_test "preserved files alone also refuse the title"
+else
+  nok "the creation command reused a title whose earlier epic left only preserved files"
+fi
+
+# Interrupted cleanup: a landed, archived epic keeps its worktree, or after the
+# worktree's removal its branch. Creating creates and removes nothing, the
+# branch or worktree marks an existing epic to resume rather than a used title,
+# and ship's landed shortcut still finds the commit and finishes the cleanup.
+main="$(new_main interrupted)"
+landed="$(ship_demo "$main" archived)" || landed=""
+wt="$TMP/interrupted/worktrees/app/demo"
+worktrees="$(git -C "$main" worktree list --porcelain)"
+if [[ -n "$landed" && "$worktrees" == *'branch refs/heads/epic/demo'* ]] && ! create "$main" demo &&
+  grep -qF "$landed" "$wt/.epics/demo/ship.md" && git -C "$main" merge-base --is-ancestor "$landed" main &&
+  git -C "$main" worktree remove "$wt" && git -C "$main" branch -qd epic/demo; then
+  ok_test "a landed epic whose cleanup stopped before worktree removal resumes and finishes"
+else
+  nok "a landed epic with its worktree left could not resume its cleanup"
+fi
+main="$(new_main removed)"
+landed="$(ship_demo "$main" removed)" || landed=""
+if [[ -n "$landed" ]] && has_branch "$main" demo && ! create "$main" demo && has_branch "$main" demo &&
+  [[ ! -e "$TMP/removed/worktrees/app/demo" ]] && grep -qF "$landed" "$main/.epics/demo/releases/$landed/ship.md" &&
+  git -C "$main" merge-base --is-ancestor "$landed" main && git -C "$main" branch -qd epic/demo; then
+  ok_test "a landed epic whose cleanup stopped before branch deletion resumes and finishes"
+else
+  nok "a landed epic with its branch left could not resume its cleanup"
+fi
+
+# Wording: a branch or path still means an existing epic; only with neither
+# does an archive make a used title, which goes to the human.
+missing=""
+for phrase in 'If the branch or path already exists, do not create or remove anything: it is an existing epic to resume' \
+  'With neither, an archive under the title means an earlier epic shipped under it' \
+  'create nothing, leave the archive, and have the human choose another title'; do
+  grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [$phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "a used title goes to the human only when no branch or worktree is left"
+else
+  nok "title reuse wording drifted:$missing"
 fi
 
 # Several epic commits: the consented squash keeps the change and its

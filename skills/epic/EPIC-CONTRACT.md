@@ -58,17 +58,21 @@ command, such as an install or a test, as one shell command that starts with
 `cd <worktree> &&`: a session or subagent may have started in the main
 checkout, where the same command reads main's code.
 
-Create a new epic from main:
+Create a new epic from main with this one command, whose tests first confirm
+that no earlier epic left an archive under the title in the main checkout:
 
 ```sh
-git -C <main> worktree add -b epic/<title> <main>/../worktrees/<repo>/<title> main
+test ! -e <main>/.epics/<title>/releases && test ! -e <main>/.epics/<title>/preserved && git -C <main> worktree add -b epic/<title> <main>/../worktrees/<repo>/<title> main
 ```
 
 If the branch or path already exists, do not create or remove anything: it is
-an existing epic to resume, or a collision to raise with the human. Creating
-does not install dependencies or copy ignored local settings, and does not mean
-the requirements are settled. Whichever phase is invoked first with a spec but
-no worktree creates it this way.
+an existing epic to resume, or a collision to raise with the human. With
+neither, an archive under the title means an earlier epic shipped under it, and
+ship would take that epic's archived `ship.md` for this one's: create nothing,
+leave the archive, and have the human choose another title. Creating does not
+install dependencies or copy ignored local settings, and does not mean the
+requirements are settled. Whichever phase is invoked first with a spec but no
+worktree creates it this way.
 
 Handovers live in `<worktree>/.epics/<title>/` and must never be committed.
 Ensure `/.epics/` is a line in the file `git -C <main> rev-parse
