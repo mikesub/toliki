@@ -6,7 +6,9 @@ set -euo pipefail
 # agent harness, so one copy works in any harness that loads SKILL.md skills;
 # the contract asks the human one question at a time, through the harness's
 # question tool when it has one; t-epic keeps the spec as the human's gate and
-# decides the rest on its recommendations.
+# decides the rest on its recommendations, keeps an append-only log, and states
+# delegation in every brief; code.md carries the design summary, and a repair
+# answers findings by fixing or disputing them.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -94,7 +96,7 @@ for phrase in 't-architect or t-code in this session' 'never as a fork or copy o
   'Propose only' 'fix or defer' 'allow two code rounds in all' \
   'only when the spec moved since the last one, never to settle' \
   'git -C <main> status --porcelain --untracked-files=all' 'After every review round, confirm' \
-  'repair check of the findings triaged as fix'; do
+  'repair check of the repaired findings'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
 for phrase in 'cannot reach the human' 'never messages another agent' 'does not inherit another'; do
@@ -114,10 +116,10 @@ fi
 missing=""
 for phrase in 'Spec, the human'"'"'s gate' 'each with your recommendation, and wait for the answer' \
   'settle at spec are theirs to decide' 'never approve it' \
-  'take your recommended answer to each' 'as taken on the recommendation' \
+  'take your recommended answer to each' 'log it, and resume that subagent with the answers, saying whose each is' \
   'when no option is favoured, at a stop this skill names' 'would change `spec.md`' \
-  'record the answers you take in' 'settle its questions as you do a subagent' \
-  'Apply the proposal without asking' '`taken on the proposal`' \
+  'settle its questions as you do a subagent' \
+  'Apply the proposal without asking' 'write each deferral as an `Accepted:` line by t-epic'"'"'s proposal' \
   'never accepts, defers or rejects a blocker or major: stop for the human' \
   'When they are spent, ask the human' 'never answer on your own recommendation' \
   'when the main checkout'"'"'s state' 'moved the change key' \
@@ -129,7 +131,8 @@ done
 description="$(grep '^description: ' "$BUNDLE/t-epic/SKILL.md")"
 [[ "$description" == *'wait for their approval'* && "$description" == *'own recommendations'* &&
   "$description" == *'only at escalations'* ]] || missing="$missing [t-epic description]"
-for phrase in 'which takes that answer or asks the human' 'Only a minor finding can'; do
+for phrase in 'which takes that answer or asks the human' 'Only a minor finding can' \
+  'the phase records the answer in its own handover'; do
   grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
 done
 if [[ -z "$missing" ]]; then
@@ -153,21 +156,149 @@ else
   nok "stale human triage wording:$stale"
 fi
 
-# A harness may refuse a subagent's report-like file, so a delegated coder
-# returns its summary as text and t-epic saves it, at code and at repair.
+# The design summary is the section code.md opens with, which the triage
+# screen shows; a delegated coder writes code.md itself, so it returns no
+# summary for t-epic to save.
 missing=""
-grep -qF 'Delegated by t-epic, do not write the file' "$PROSE/t-code/SKILL.md" ||
-  missing="$missing [t-code: returns the summary]"
-for phrase in 'save that text unchanged as `.epics/<title>/summary.md`' 'save a summary it' \
-  'and saving the coder'"'"'s summary'; do
+for phrase in 'Open `code.md` with a section headed `## Summary`' 'at most one page on the design as built' \
+  'any deviation from `architecture.md` when one exists' 'Leave out file-by-file detail' \
+  'Update it when a repair changes any of these'; do
+  grep -qF -- "$phrase" "$PROSE/t-code/SKILL.md" || missing="$missing [t-code: $phrase]"
+done
+for phrase in '`code.md` must open with its `## Summary`' 'verification result, `code.md`'"'"'s summary'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
-grep -qF 't-epic saves that text unchanged as `summary.md`' "$PROSE/EPIC-CONTRACT.md" ||
-  missing="$missing [contract: t-epic saves the summary]"
+grep -qF '| `code.md` | code: a `## Summary` of the design as built first' "$BUNDLE/EPIC-CONTRACT.md" ||
+  missing="$missing [contract: code.md row]"
 if [[ -z "$missing" ]]; then
-  ok_test "a delegated coder returns its summary and t-epic saves it"
+  ok_test "code.md opens with the design summary the triage screen shows"
 else
-  nok "the delegated summary drifted:$missing"
+  nok "the summary in code.md drifted:$missing"
+fi
+
+# Stop case: no file mentions the removed summary.md, and nothing has a coder
+# return its summary for t-epic to save.
+stale=""
+for file in "$ROOT/README.md" "$ROOT/AGENTS.md" "$ROOT/CLAUDE.md" "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
+  grep -qF 'summary.md' "$file" && stale="$stale [${file#"$ROOT/"}]"
+done
+for file in "$TMP/prose/README.md" "$TMP/prose/AGENTS.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
+  for phrase in 'returns its summary' 'returns the summary' 'saves it unchanged' 'saving the coder' \
+    'refuse a file a subagent writes'; do
+    grep -qiF -- "$phrase" "$file" && stale="$stale [${file#"$TMP/prose/"}: $phrase]"
+  done
+done
+if [[ -z "$stale" ]]; then
+  ok_test "no file mentions summary.md or a summary the coder returns"
+else
+  nok "the removed summary.md came back:$stale"
+fi
+
+# A repair answers the findings selected to fix: the coder fixes each or
+# disputes it with evidence, a disputed blocker or major goes to the human at
+# once, and only a minor can be deferred on t-epic's proposal.
+missing=""
+for phrase in 'leave the code unchanged and dispute it with evidence, citing `file:line` or a test' \
+  'Record each change or dispute in `code.md` and discuss each dispute with the human' \
+  'return each dispute as a question'; do
+  grep -qF -- "$phrase" "$PROSE/t-code/SKILL.md" || missing="$missing [t-code: $phrase]"
+done
+for phrase in 'A blocker or major it disputes goes to the human at once' \
+  'the reviewer'"'"'s claim and the coder'"'"'s evidence side by side: they say fix or reject' \
+  'Record their words, a reject as their `Accepted:` line; a fix resumes the coder within the same code round' \
+  'You may defer a disputed minor on your proposal, as an acceptance' \
+  'repair check from the last round'"'"'s change key with the IDs the repair changed'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "a repair fixes or disputes each finding, and a disputed blocker or major goes to the human"
+else
+  nok "the repair's disputes drifted:$missing"
+fi
+
+# Stop case: no skill keeps a reply-to-review mode or a reply step, and the
+# triage screen no longer shows a coder's reply.
+stale=""
+for file in "$TMP/prose/README.md" "$TMP/prose/AGENTS.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
+  for phrase in 'reply to a review' 'reply to the review' 'Asked to reply' 'replies to findings' \
+    'replies to each finding' 'the coder'"'"'s reply' 'replying coder' 'answer each open finding with agree'; do
+    grep -qiF -- "$phrase" "$file" && stale="$stale [${file#"$TMP/prose/"}: $phrase]"
+  done
+  grep -qE '[0-9]\. Reply\.' "$file" && stale="$stale [${file#"$TMP/prose/"}: reply step]"
+done
+if [[ -z "$stale" ]]; then
+  ok_test "no skill has a reply-to-review mode or step"
+else
+  nok "a reply to the review came back:$stale"
+fi
+
+# t-epic owns an append-only log of its decisions, guards, triages, code rounds
+# and stops; subagents record t-epic's answers in their own handovers, resume
+# and the report start from the log, and a reviewer never reads it.
+missing=""
+for phrase in 'You own `.epics/<title>/epic-log.md`: only ever append to it, and never edit or remove a line' \
+  'every decision, each triage, each code round, each stop for the human, and the guard before and after each delegated phase' \
+  '`change none` before the first change since the empty hash is never a change key' \
+  'start from `epic-log.md` and check it against the handovers' 'read off the log' \
+  'never pass a subagent'"'"'s report, `code.md`, `epic-log.md`'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -qF '| `epic-log.md` | t-epic: an append-only log' "$BUNDLE/EPIC-CONTRACT.md" || missing="$missing [contract: log row]"
+grep -qE 'Do not read([^.]|\.[^ ])*`epic-log\.md`' "$PROSE/t-review/SKILL.md" || missing="$missing [t-review reads the log]"
+grep -qF -- '`epic-log.md`' "$TMP/prose/README.md" || missing="$missing [README: log]"
+for phrase in 'record the answers you take in' 'in the owning handover' 'records the outcome in the owning'; do
+  grep -qF -- "$phrase" "$E" "$PROSE/EPIC-CONTRACT.md" && missing="$missing [stale: $phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "t-epic keeps an append-only log that resume, the report and no reviewer read"
+else
+  nok "t-epic's log drifted:$missing"
+fi
+
+# Delegation is stated: a brief says it is delegated by t-epic, and the
+# contract's delegated phase rests on that statement.
+missing=""
+grep -qF 'Its brief names the skill to invoke, that it is delegated by t-epic,' "$E" || missing="$missing [t-epic brief]"
+for phrase in 'A phase is delegated only when its brief says it is delegated by t-epic' \
+  'and under t-epic that it is delegated by t-epic, never a builder'"'"'s account'; do
+  grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "every brief states that it is delegated by t-epic"
+else
+  nok "delegation is no longer stated:$missing"
+fi
+
+# Each phase skill gathers what applies only under t-epic into one closing
+# paragraph that says so first; no earlier paragraph switches mode. Paragraphs
+# are blank-line separated, so awk's paragraph mode prints one per line.
+paragraphs() { awk 'BEGIN { RS = "" } { gsub(/[[:space:]]+/, " "); print }' "$1"; }
+MODE='Delegated by|delegated by t-epic|under t-epic|within t-epic'
+# Pass and stop cases on samples: a closing paragraph passes, an interleaved
+# switch is caught.
+printf 'Do the work.\n\nDelegated by t-epic, return\nquestions.\n' >"$TMP/closing.md"
+printf 'Do the work; under t-epic,\nreturn questions.\n\nStop.\n' >"$TMP/interleaved.md"
+closing_ok() { # file, first words of its closing paragraph
+  [[ "$(paragraphs "$1" | tail -n 1)" == "$2"* ]] && ! paragraphs "$1" | sed '$d' | grep -qE "$MODE"
+}
+if closing_ok "$TMP/closing.md" 'Delegated by t-epic,' && ! closing_ok "$TMP/interleaved.md" 'Delegated by t-epic,'; then
+  ok_test "the closing-paragraph check passes a closing paragraph and catches an interleaved one"
+else
+  nok "the closing-paragraph check misjudged its samples"
+fi
+for pair in 't-architect:Delegated by t-epic,' 't-code:Delegated by t-epic,' \
+  't-spec:Run within t-epic'"'"'s session,' 't-ship:Run within t-epic'"'"'s session,'; do
+  name="${pair%%:*}" first="${pair#*:}"
+  if closing_ok "$BUNDLE/$name/SKILL.md" "$first"; then
+    ok_test "$name keeps what applies under t-epic in its closing paragraph"
+  else
+    nok "$name interleaves what applies under t-epic, or its closing paragraph does not start '$first'"
+  fi
+done
+if ! paragraphs "$BUNDLE/t-review/SKILL.md" | grep -qE "$MODE"; then
+  ok_test "t-review has no mode that applies only under t-epic"
+else
+  nok "t-review switches mode under t-epic"
 fi
 
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do

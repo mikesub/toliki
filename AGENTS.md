@@ -17,11 +17,11 @@ script, helper script, daemon, host, database or npm dependency.
 - [README.md](README.md): what the workflow is and how setup works.
 - [Skills overview](skills/epic/README.md) and
   [shared contract](skills/epic/EPIC-CONTRACT.md): workspace identity,
-  handover ownership, shared git commands, the change fingerprint, ship's
-  authority, the current review and acceptances. The contract is the
-  authority for what more than one phase relies on; each `SKILL.md` adds its
-  phase's role, and t-ship also holds the procedure only ship runs: rebase,
-  landing gate and cleanup.
+  handover ownership, the recorded lines gates read, shared git commands, the
+  change fingerprint, ship's authority, the current review and acceptances.
+  The contract is the authority for what more than one phase relies on; each
+  `SKILL.md` adds its phase's role, t-ship also holds the procedure only ship
+  runs (rebase, landing gate and cleanup), and t-epic its own log.
 - [setup.sh](setup.sh): how committed skills are released into user skill
   directories.
 

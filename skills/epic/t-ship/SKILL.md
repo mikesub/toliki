@@ -6,21 +6,25 @@ description: Ship a local epic as one verified commit fast-forwarded onto local 
 Read the [shared contract](EPIC-CONTRACT.md). The user's invocation authorizes
 the commit, rebase, fast-forward of main and safe cleanup; do not ask for
 routine permission. Never publish or deploy, and do not launch reviewers or
-coders; run within t-epic, hand a stale review or failed verification back to
-it.
+coders.
 
-If `ship.md`, in the worktree or under `<main>/.epics/<title>/releases/`,
-records a commit that main already contains (`git -C <main> merge-base
---is-ancestor <commit> main`), the epic has landed: go to step 5. Otherwise
-locate the worktree and read `spec.md`, `code.md` and `review.md`. If there is
-no change, report that there is nothing to ship. If a rebase is in progress,
-continue with step 3.
+First find out whether the epic has landed. While `git -C <main> worktree list
+--porcelain` lists a worktree on branch `epic/<title>`, only that worktree's
+own `ship.md` decides, since an archived one may be an earlier epic's under the
+same title; an archived `ship.md` under `<main>/.epics/<title>/releases/`
+decides only when no worktree is left, and then all that remains is the branch
+deletion in step 5. If the `Commit:` line of the `ship.md` that decides names a
+commit main already contains (`git -C <main> merge-base --is-ancestor <commit>
+main`), the epic has landed: go to step 5. Otherwise locate the worktree and
+read `spec.md`, `code.md` and `review.md`. If there is no change, report that
+there is nothing to ship. If a rebase is in progress, continue with step 3.
 
 1. Review. Check that `review.md` holds a current review of the current change
    key, as the contract defines one, and handle a missing or stale review as
-   the contract requires. List the review's open findings and unmet
-   requirements and any open decisions in the handovers; each needs the
-   human's explicit acceptance, or for a minor finding t-epic's deferral on
+   the contract requires. List the last round's finding lines marked `open`
+   or `carried`, unmet requirements included, and any open decisions in the
+   handovers; each needs an `Accepted:` line in `ship.md` that still applies:
+   the human's explicit acceptance, or for a minor finding t-epic's deferral on
    its triage proposal, and `code.md` dispositions never clear a finding.
    Such acceptances t-epic recorded at triage count; do not ask again.
 2. Commit. If `git -C <worktree> status --porcelain --untracked-files=all`
@@ -50,17 +54,23 @@ continue with step 3.
    - it is the worktree's `HEAD`, and `git -C <worktree> rev-list --count
      main..HEAD` prints `1`;
    - the worktree was clean before and after its green full verification;
-   - its change key has a current review or a recorded acceptance, and every
-     open finding, unmet requirement and open decision has a recorded
-     acceptance;
+   - its change key has a current review or an `Accepted:` line for the
+     unreviewed change, and every open finding, unmet requirement and open
+     decision has a recorded acceptance;
    - `git -C <main> branch --show-current` prints `main`.
 
    If verification fails, keep everything and report it for t-code; if the
-   change key no longer matches, return to step 1. Record the commit and its
-   verification in `ship.md`, then fast-forward main with `git -C <main> merge
-   --ff-only --no-autostash --no-overwrite-ignore <commit>`; if Git refuses,
-   report why and stop. Any rebase, amendment, interruption or failed check
-   restarts these checks; never infer green from ancestry.
+   change key no longer matches, return to step 1. Write the green run's
+   `Verified:` line in `ship.md`, and with it the line the landed check reads:
+
+   ```text
+   Commit: <commit>
+   ```
+
+   Then fast-forward main with `git -C <main> merge --ff-only --no-autostash
+   --no-overwrite-ignore <commit>`; if Git refuses, report why and stop. Any
+   rebase, amendment, interruption or failed check restarts these checks;
+   never infer green from ancestry.
 5. Archive the handovers and clean up. After main contains the commit (`git -C
    <main> merge-base --is-ancestor <commit> main`), save everything the
    worktree holds outside Git before removing anything. `git worktree remove`
@@ -75,7 +85,12 @@ continue with step 3.
       for a file, `diff -r` for a directory), such as a `.env` copied from
       there. When unsure, preserve it: a needless copy costs disk space, a
       wrong removal loses work. Record in `ship.md` each path left uncopied
-      and why: the command that recreates it, or its match in `<main>`.
+      and why, as this line:
+
+      ```text
+      Left uncopied: <path>; <the command that recreates it, or its match in <main>>
+      ```
+
    2. Every other ignored path is preserved. List its files with the same
       command without `--directory`, since a directory entry hides the files
       inside it, and copy each to
@@ -97,3 +112,6 @@ continue with step 3.
 
 Report the commit on main, verification, review status and acceptances, the
 archive and preserved paths, and what cleanup removed or kept.
+
+Run within t-epic's session, hand a stale review or a failed verification back
+to t-epic.

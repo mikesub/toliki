@@ -18,10 +18,9 @@ change key); report any failure and agree with the human how to proceed.
 
 Implement the requested scope directly, staging each new file when you create
 it. Follow an agreed architecture, and raise meaningful deviations for
-discussion; under t-epic the architect decided it alone, so decide a deviation
-yourself and record why. Add regression coverage for changed behavior and run
-focused checks during development. Never weaken tests to make the result pass
-or refactor unrelated code.
+discussion. Add regression coverage for changed behavior and run focused checks
+during development. Never weaken tests to make the result pass or refactor
+unrelated code.
 
 If the user authorizes parallel coders, give them independent units with
 exclusive file ownership and complete briefs. Wait for every coder to finish
@@ -33,27 +32,30 @@ unsuccessful repair attempts against the same failure, report the evidence and
 diagnosis for the human to decide. Do not turn a failed check into an accepted
 baseline or a completed handover.
 
-Asked to reply to a review, read `review.md` and answer each open finding with
-agree or dispute, citing `file:line` or a test as evidence. Record the replies
-in `code.md` and change nothing else. For review repairs, read `review.md` and
-implement the findings selected at triage. Record each finding's change or
-evidence for a dispute; do not rewrite the review or declare your own repairs
-independently accepted. Resumed for new work, inspect the status, the change
-and the handovers again first; they may have moved since your last turn.
+For a review repair, read `review.md` and take each finding selected to fix:
+change the code, or, when the finding is wrong, leave the code unchanged and
+dispute it with evidence, citing `file:line` or a test. Record each change or
+dispute in `code.md` and discuss each dispute with the human; do not rewrite
+the review or declare your own repairs independently accepted. Resumed for new
+work, inspect the status, the change and the handovers again first; they may
+have moved since your last turn.
 
 When the work is done, check `git -C <worktree> status --untracked-files=all`:
 stage any new file that belongs to the change and ask the human about every
 other untracked file. Then run the full verification as the contract describes.
 Update `code.md` with the scope completed, key decisions, changed files, the
-verification command, its exit status, the change key, repair dispositions when
-applicable, deviations and outstanding work. Keep human decisions
-distinguishable from your proposals.
+contract's `Verified:` line for each full verification run, each repair's
+change or dispute when applicable, deviations and outstanding work. Keep human
+decisions distinguishable from your proposals.
 
-Write `summary.md` for whoever triages the review findings: at most one page
-on the design as built, giving the approach, the key decisions and trade-offs
-(the architect's included, and any deviation from `architecture.md`), the main
-components and contracts touched, and the risks and known limitations. Leave
-out file-by-file detail. Update it when a repair changes any of these.
-Delegated by t-epic, do not write the file: put the summary's full text in
-your final report each time you would write or update it, and t-epic saves it.
-Report the handovers and stop; do not invoke t-review, commit, or t-ship.
+Open `code.md` with a section headed `## Summary` for whoever triages the
+review findings: at most one page on the design as built, giving the approach,
+the key decisions and trade-offs (the architect's included), any deviation from
+`architecture.md` when one exists, the main components and contracts touched,
+and the risks and known limitations. Leave out file-by-file detail. Update it
+when a repair changes any of these. Report the handovers and stop; do not
+invoke t-review, commit, or t-ship.
+
+Delegated by t-epic, decide a deviation from the architecture yourself and
+record why, since the architect decided it alone, and return each dispute as a
+question with its evidence.

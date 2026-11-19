@@ -12,8 +12,12 @@ set -euo pipefail
 # would silently delete. The contract's verification run keeps the command's
 # own exit status, which a pipe would lose. Creating an epic refuses a title an
 # earlier epic's archive holds, which Git alone would reuse and ship's landed
-# shortcut would take for landed. Ship's own rebase, landing and cleanup
-# commands are stated once, in t-ship, and not again in the contract.
+# shortcut would take for landed, and that shortcut trusts an archived ship.md
+# only once no worktree is left on the branch. Ship's own rebase, landing and
+# cleanup commands are stated once, in t-ship, and not again in the contract.
+# The records gates read are literal lines in code blocks of the file that owns
+# them, and t-epic's main checkout guard is one hash that sees both a second
+# edit and a new untracked file.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -63,6 +67,39 @@ if ! grep -qiF 'second gate' "$TMP/wrapped.md" && grep -qiF 'second gate' "$TMP/
 else
   nok "a banned phrase wrapped across a line break went unseen"
 fi
+
+# A literal line a test reads, a record's template or a command, sits in a
+# fenced code block of the real file: code_lines prints every code-block line,
+# indentation aside, that starts with $2, and code_line insists on exactly one.
+code_lines() {
+  awk -v want="$2" '
+    { line = $0; sub(/^[[:space:]]+/, "", line) }
+    line ~ /^```/ { inside = !inside; next }
+    inside && index(line, want) == 1 { print line }' "$1"
+}
+code_line() {
+  local found
+  found="$(code_lines "$1" "$2")"
+  [[ -n "$found" && "$(printf '%s\n' "$found" | wc -l)" -eq 1 ]] && printf '%s\n' "$found"
+}
+# Pass case: a line in an indented code block is found whole. Stop cases: the
+# same words in prose, or a prefix two code lines share, are not one line.
+printf -- 'Commit: in prose\n\n   ```text\n   Commit: <commit>\n   Change: one\n   Change: two\n   ```\n' >"$TMP/lines.md"
+if [[ "$(code_line "$TMP/lines.md" 'Commit: ')" == 'Commit: <commit>' ]] &&
+  ! code_line "$TMP/lines.md" 'Commit: in' >/dev/null && ! code_line "$TMP/lines.md" 'Change: ' >/dev/null; then
+  ok_test "a code-block line is read whole, and prose or a shared prefix is not one line"
+else
+  nok "the code-block line reader misread its sample"
+fi
+# fill replaces each <name> in a template with its value: fill line name=value...
+fill() {
+  local line="$1" pair
+  shift
+  for pair in "$@"; do line="${line//<${pair%%=*}>/${pair#*=}}"; done
+  printf '%s\n' "$line"
+}
+COMMIT_LINE="$(code_line "$BUNDLE/t-ship/SKILL.md" 'Commit: ' || true)"
+VERIFIED="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Verified: ' || true)"
 
 UNTRACKED='git -C <worktree> status --porcelain --untracked-files=all'
 if grep -qF "$UNTRACKED" "$PROSE/t-ship/SKILL.md" &&
@@ -499,7 +536,10 @@ ship_demo() {
   printf 'first\n' >>"$wt/app.txt"
   git -C "$wt" commit -qam first || return 1
   commit="$(git -C "$wt" rev-parse HEAD)"
-  printf 'landed %s\n' "$commit" >"$wt/.epics/demo/ship.md"
+  {
+    fill "$VERIFIED" status=0 fingerprint="$(fingerprint "$wt")" spec-hash="$(git -C "$wt" hash-object .epics/demo/spec.md)" command=true
+    fill "$COMMIT_LINE" commit="$commit"
+  } >"$wt/.epics/demo/ship.md"
   land "$main" "$commit" || return 1
   mkdir -p "$main/.epics/demo/releases/$commit"
   cp -R "$wt/.epics/demo/." "$main/.epics/demo/releases/$commit"
@@ -507,6 +547,29 @@ ship_demo() {
   if [[ "$2" != archived ]]; then git -C "$main" worktree remove "$wt" || return 1; fi
   if [[ "$2" == done ]]; then git -C "$main" branch -qd epic/demo || return 1; fi
   printf '%s\n' "$commit"
+}
+# Ship's landed check as t-ship states it: while Git lists a worktree on the
+# epic's branch, only that worktree's own ship.md decides; an archived one
+# decides only when no worktree is left. Prints the commit of a Commit: line
+# that main contains.
+landed_check() { # main, title
+  local main="$1" wt ship commit
+  wt="$(git -C "$main" worktree list --porcelain |
+    awk -v branch="branch refs/heads/epic/$2" '/^worktree / { path = substr($0, 10) } $0 == branch { print path }')"
+  if [[ -n "$wt" ]]; then
+    set -- "$wt/.epics/$2/ship.md"
+  else
+    set -- "$main/.epics/$2/releases/"*/ship.md
+  fi
+  for ship in "$@"; do
+    [[ -n "$COMMIT_LINE" && -f "$ship" ]] || continue
+    commit="$(sed -n "s/^${COMMIT_LINE%<commit>}//p" "$ship" | tail -n 1)"
+    if [[ -n "$commit" ]] && git -C "$main" merge-base --is-ancestor "$commit" main 2>/dev/null; then
+      printf '%s\n' "$commit"
+      return 0
+    fi
+  done
+  return 1
 }
 
 # Stop case: epic demo shipped and was cleaned up, so creating demo again
@@ -523,14 +586,30 @@ else
 fi
 
 # Why: Git alone creates the epic again, and the new epic's real change sits
-# beside an archived ship.md whose commit main contains, so ship's landed
-# shortcut alone cannot tell the two epics apart.
+# beside an archived ship.md whose commit main contains, so an archived
+# ship.md alone cannot tell the two epics apart.
 if [[ -n "$old" ]] && git -C "$main" worktree add -q -b epic/demo "$wt" main 2>/dev/null &&
   printf 'second\n' >>"$wt/app.txt" && [[ "$(fingerprint "$wt")" != "$EMPTY" ]] &&
   grep -qF "$old" "$main/.epics/demo/releases/$old/ship.md" && git -C "$main" merge-base --is-ancestor "$old" main; then
   ok_test "Git alone reuses the title, and its archived commit on main looks landed beside a real change"
 else
   nok "Git refused the reused title, or the archived commit did not look landed, so the stop case's reason is untested"
+fi
+
+# Stop case: that second epic is in flight in its own worktree, so only its own
+# ship.md decides, and with no Commit: line main contains it has not landed,
+# though the archived ship.md's commit is on main. Nor has it once its own
+# ship.md names a commit main does not contain yet.
+in_flight=0
+landed_check "$main" demo >/dev/null || in_flight=$((in_flight + 1))
+mkdir -p "$wt/.epics/demo"
+git -C "$wt" commit -qam second
+fill "$COMMIT_LINE" commit="$(git -C "$wt" rev-parse HEAD)" >"$wt/.epics/demo/ship.md"
+landed_check "$main" demo >/dev/null || in_flight=$((in_flight + 1))
+if [[ -n "$old" && "$in_flight" == 2 ]] && git -C "$main" merge-base --is-ancestor "$old" main; then
+  ok_test "a second epic in flight under a used title is not taken as landed"
+else
+  nok "ship's landed check took an earlier epic's archived ship.md for an epic in flight"
 fi
 
 # Pass cases: a fresh title gets its worktree on its branch, and a spec the
@@ -558,13 +637,15 @@ fi
 # Interrupted cleanup: a landed, archived epic keeps its worktree, or after the
 # worktree's removal its branch. Creating creates and removes nothing, the
 # branch or worktree marks an existing epic to resume rather than a used title,
-# and ship's landed shortcut still finds the commit and finishes the cleanup.
+# and ship's landed check still finds the commit: in the worktree's own ship.md
+# while the worktree is left, in the archive once it is gone, when only the
+# branch deletion remains.
 main="$(new_main interrupted)"
 landed="$(ship_demo "$main" archived)" || landed=""
 wt="$TMP/interrupted/worktrees/app/demo"
 worktrees="$(git -C "$main" worktree list --porcelain)"
 if [[ -n "$landed" && "$worktrees" == *'branch refs/heads/epic/demo'* ]] && ! create "$main" demo &&
-  grep -qF "$landed" "$wt/.epics/demo/ship.md" && git -C "$main" merge-base --is-ancestor "$landed" main &&
+  [[ "$(landed_check "$main" demo)" == "$landed" ]] &&
   git -C "$main" worktree remove "$wt" && git -C "$main" branch -qd epic/demo; then
   ok_test "a landed epic whose cleanup stopped before worktree removal resumes and finishes"
 else
@@ -573,11 +654,25 @@ fi
 main="$(new_main removed)"
 landed="$(ship_demo "$main" removed)" || landed=""
 if [[ -n "$landed" ]] && has_branch "$main" demo && ! create "$main" demo && has_branch "$main" demo &&
-  [[ ! -e "$TMP/removed/worktrees/app/demo" ]] && grep -qF "$landed" "$main/.epics/demo/releases/$landed/ship.md" &&
-  git -C "$main" merge-base --is-ancestor "$landed" main && git -C "$main" branch -qd epic/demo; then
+  [[ ! -e "$TMP/removed/worktrees/app/demo" && "$(landed_check "$main" demo)" == "$landed" ]] &&
+  git -C "$main" branch -qd epic/demo; then
   ok_test "a landed epic whose cleanup stopped before branch deletion resumes and finishes"
 else
   nok "a landed epic with its branch left could not resume its cleanup"
+fi
+
+# Wording: the landed check reads the Commit: line of the worktree's own
+# ship.md while a worktree is left, and an archived one only after.
+missing=""
+for phrase in 'While `git -C <main> worktree list --porcelain` lists a worktree on branch `epic/<title>`, only that worktree'"'"'s own `ship.md` decides' \
+  'decides only when no worktree is left, and then all that remains is the branch deletion in step 5' \
+  'If the `Commit:` line of the `ship.md` that decides names a commit main already contains'; do
+  grep -qF -- "$phrase" "$PROSE/t-ship/SKILL.md" || missing="$missing [$phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "t-ship trusts an archived ship.md only when no worktree is left"
+else
+  nok "the landed check wording drifted:$missing"
 fi
 
 # Wording: a branch or path still means an existing epic; only with neither
@@ -825,6 +920,41 @@ else
   nok "ship's commands drifted between t-ship and the contract:$drift"
 fi
 
+# Ship's safety rules, each a sentence a deletion sweep of t-ship showed no
+# other check would miss: ship stays local and launches no one, the landed
+# check skips to cleanup, the review, untracked-file and landing checks run
+# where they belong and restart after any change, a failed verification keeps
+# everything, cleanup proves the commit landed and saves what Git would delete,
+# and no forced removal or rollback happens when Git refuses.
+S="$PROSE/t-ship/SKILL.md"
+missing=""
+for phrase in 'Never publish or deploy, and do not launch reviewers or coders' \
+  'the epic has landed: go to step 5' \
+  'Check that `review.md` holds a current review of the current change key, as the contract defines one, and handle a missing or stale review as the contract requires' \
+  'lists untracked files, stop and ask the human to stage, move or ignore them' \
+  'Preserve both sides'"'"' intent in conflicts' \
+  'reinstall them in the worktree as the project documents before verifying a rebase' \
+  'running the full verification on the clean worktree, even on resume' \
+  'Immediately before advancing main, confirm for `<commit>`' \
+  'If verification fails, keep everything and report it for t-code' \
+  'if the change key no longer matches, return to step 1' \
+  'Any rebase, amendment, interruption or failed check restarts these checks; never infer green from ancestry' \
+  'After main contains the commit (`git -C <main> merge-base --is-ancestor <commit> main`), save everything the worktree holds outside Git before removing anything' \
+  'refuses untracked files but deletes ignored ones without asking' \
+  'Every other ignored path is preserved' \
+  'Never pass `--force` or `-D`; when Git refuses, report why and leave the resources' \
+  'If cleanup stops, main keeps the commit; report which resources remain' \
+  'With several, show `git -C <worktree> log --oneline main..HEAD`; stop if a commit holds unrelated work, otherwise ask to squash and, with consent, run' \
+  'the worktree was clean before and after its green full verification' \
+  '<commit>`; if Git refuses, report why and stop'; do
+  grep -qF -- "$phrase" "$S" || missing="$missing [$phrase]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "t-ship keeps its safety rules"
+else
+  nok "t-ship lost a safety rule:$missing"
+fi
+
 # Saved review diffs: tee inside the contract's fingerprint command saves the
 # exact hashed bytes, hash-object --no-filters reproduces the key where
 # line-ending conversion makes a plain hash-object disagree, an edited copy no
@@ -926,49 +1056,233 @@ else
   nok "the rebase check command missed main's edit or showed unrelated files"
 fi
 
-# Main checkout guard: a second edit to an already modified file leaves status
-# unchanged, while the hash of the diff against HEAD moves.
+# Main checkout guard: t-epic logs one hash of status and of the diff against
+# HEAD. Status alone misses a second edit to an already modified file, and the
+# diff alone misses a new untracked file; the one hash moves on both and holds
+# when nothing changes. The command is evaluated, so it is read as the one line
+# of t-epic's code blocks that holds it.
+guard_line="$(code_line "$BUNDLE/t-epic/SKILL.md" '{ git -C <main> status --porcelain' || true)"
+GUARD="$(printf '%s\n' "$guard_line" | sed 's|<main>|"$1"|g')"
+guard() { sh -c "$GUARD" sh "$1"; }
+state() { git -C "$1" status --porcelain --untracked-files=all; }
+diff_hash() { git -C "$1" diff --binary --no-ext-diff --no-textconv HEAD | git -C "$1" hash-object --stdin; }
 main="$TMP/guard"
 git init -q "$main"
 printf 'a\n' >"$main/f.txt"
 git -C "$main" add f.txt
 git -C "$main" commit -qm base
-main_state() {
-  git -C "$1" status --porcelain --untracked-files=all
-  git -C "$1" diff --binary --no-ext-diff --no-textconv HEAD | git -C "$1" hash-object --stdin
-}
 printf 'b\n' >"$main/f.txt"
-status_before="$(git -C "$main" status --porcelain --untracked-files=all)" state_before="$(main_state "$main")"
-printf 'c\n' >"$main/f.txt"
-if [[ "$(git -C "$main" status --porcelain --untracked-files=all)" == "$status_before" &&
-  "$(main_state "$main")" != "$state_before" ]] &&
-  grep -qF 'git -C <main> diff --binary --no-ext-diff --no-textconv HEAD' "$PROSE/t-epic/SKILL.md"; then
-  ok_test "t-epic's main checkout guard catches a second edit that status misses"
+before="$(guard "$main")" status_before="$(state "$main")"
+if [[ "$guard_line" == *'| git -C <main> hash-object --stdin' && "$before" =~ ^[0-9a-f]{40}$ &&
+  "$before" != "$EMPTY" && "$(guard "$main")" == "$before" ]]; then
+  ok_test "t-epic's guard is one hash that holds when nothing changes"
 else
-  nok "the main checkout guard misses a second edit to a modified file"
+  nok "t-epic's guard command is missing or ambiguous, or moved when nothing changed"
+fi
+printf 'c\n' >"$main/f.txt"
+second="$(guard "$main")"
+if [[ "$(state "$main")" == "$status_before" && "$second" != "$before" ]]; then
+  ok_test "the guard moves on a second edit to a modified file, which status misses"
+else
+  nok "the guard missed a second edit to a modified file"
+fi
+diff_before="$(diff_hash "$main")"
+printf 'new\n' >"$main/new.txt"
+if [[ "$(diff_hash "$main")" == "$diff_before" && "$(guard "$main")" != "$second" ]]; then
+  ok_test "the guard moves on a new untracked file, which the diff misses"
+else
+  nok "the guard missed a new untracked file"
 fi
 
 # Review chain: a check covers only its delta, so it is current only when its
 # From key continues the previous round back to a full review, and carried
-# acceptances follow it. Review never reads the builder's summary.
+# acceptances follow it. Review writes the contract's round lines, and never
+# reads code.md, which carries the builder's summary, or t-epic's log.
 missing=""
 R="$PROSE/t-review/SKILL.md"
 for phrase in 'back to a full review' 'only that unbroken chain' 'lists it as carried' \
   'cd <worktree> && <command>' '`cd <worktree> &&`'; do
   grep -qF -- "$phrase" "$C" || missing="$missing [contract: $phrase]"
 done
-for phrase in 'must be the change key of the last round' 'From: <its From key>' \
+for phrase in 'must be the change key of the last round' 'Open the round with the contract'"'"'s round lines' \
+  'for a check the `From:` key from your brief' \
   'Do not widen the check' 'never from your memory' 'list every other open finding as carried'; do
   grep -qiF -- "$phrase" "$R" || missing="$missing [t-review: $phrase]"
 done
-# The sentence that starts 'Do not read' names `summary.md` before its full stop.
-grep -qE 'Do not read([^.]|\.[^ ])*`summary\.md`' "$R" || missing="$missing [t-review reads summary]"
+# The sentence that starts 'Do not read' names `code.md` and `epic-log.md`
+# before its full stop.
+grep -qE 'Do not read([^.]|\.[^ ])*`code\.md`' "$R" || missing="$missing [t-review reads code.md]"
+grep -qE 'Do not read([^.]|\.[^ ])*`epic-log\.md`' "$R" || missing="$missing [t-review reads the log]"
 grep -qF 'at most one page' "$PROSE/t-code/SKILL.md" || missing="$missing [t-code summary]"
 grep -qF 'do not ask again' "$PROSE/t-ship/SKILL.md" || missing="$missing [t-ship triage]"
 if [[ -z "$missing" ]]; then
-  ok_test "checks chain to a full review, and review never reads the summary"
+  ok_test "checks chain to a full review, and review never reads code.md or the log"
 else
   nok "review chain drifted:$missing"
+fi
+
+# Recorded lines: each record a gate reads is a literal line in a code block of
+# the file that owns it, the contract for what several phases write or read,
+# t-ship and t-epic for their own, and no other file restates it there.
+drift=""
+owns() { # owner under $BUNDLE, its literal line
+  local owner="$1" line="$2" prefix="${2%%:*}:" file
+  [[ "$(code_line "$BUNDLE/$owner" "$prefix")" == "$line" ]] || drift="$drift [$owner: $line]"
+  for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
+    [[ "$file" == "$BUNDLE/$owner" || -z "$(code_lines "$file" "$prefix")" ]] ||
+      drift="$drift [${file#"$BUNDLE/"} restates $prefix]"
+  done
+}
+owns EPIC-CONTRACT.md 'Verified: exit <status>; change <fingerprint> spec <spec-hash>; command <command>'
+owns EPIC-CONTRACT.md 'Accepted: <finding ID, unmet requirement, open decision, or unreviewed change>; change <fingerprint> spec <spec-hash>; by <the human | t-epic'"'"'s proposal>; <their words, or the reason>'
+owns EPIC-CONTRACT.md '## Round <n>: <full review | repair check | rebase check>'
+owns EPIC-CONTRACT.md 'From: change <fingerprint> spec <spec-hash>'
+owns EPIC-CONTRACT.md 'Base: <commit>'
+owns EPIC-CONTRACT.md 'Change key: change <fingerprint> spec <spec-hash>'
+owns EPIC-CONTRACT.md '<ID> <blocker | major | minor> <open | resolved | carried>: <file:line> <claim in one line>'
+owns t-ship/SKILL.md 'Commit: <commit>'
+owns t-ship/SKILL.md 'Left uncopied: <path>; <the command that recreates it, or its match in <main>>'
+owns t-epic/SKILL.md 'Decision: <what was asked> -> <the answer>; by <the human | recommendation>'
+owns t-epic/SKILL.md 'Guard: <before | after> <skill and mode>; change <fingerprint> spec <spec-hash>; main <guard hash>'
+owns t-epic/SKILL.md 'Triage: round <n>; fix <IDs>; defer <IDs>'
+owns t-epic/SKILL.md 'Code round: <k> of 2'
+owns t-epic/SKILL.md 'Stop: <why you stopped for the human>'
+grep -qF 'append `Approved for t-epic on <date>; route: <architect or code>` to `spec.md`' "$PROSE/t-epic/SKILL.md" ||
+  drift="$drift [t-epic: approval line]"
+if [[ -z "$drift" ]]; then
+  ok_test "every record a gate reads is one literal line in its owner's code block"
+else
+  nok "recorded lines drifted:$drift"
+fi
+
+# Each gate names the line it reads, and the rules about the records hold.
+missing=""
+for phrase in '`code.md` must open with its `## Summary`, and its last `Verified:` line must show `exit 0` and the change key you compute' \
+  'confirm from its round lines its mode, a check'"'"'s `From:` key, a `Change key:` equal to the one you computed before launching it' \
+  'write each deferral as an `Accepted:` line by t-epic'"'"'s proposal'; do
+  grep -qF -- "$phrase" "$PROSE/t-epic/SKILL.md" || missing="$missing [t-epic: $phrase]"
+done
+for phrase in 'List the last round'"'"'s finding lines marked `open` or `carried`, unmet requirements included' \
+  'each needs an `Accepted:` line in `ship.md` that still applies' \
+  'an `Accepted:` line for the unreviewed change' \
+  'Write the green run'"'"'s `Verified:` line in `ship.md`, and with it the line the landed check reads' \
+  'each path left uncopied and why, as this line'; do
+  grep -qF -- "$phrase" "$PROSE/t-ship/SKILL.md" || missing="$missing [t-ship: $phrase]"
+done
+for phrase in 'Gates read these lines, so write each record as one line in exactly its form' \
+  'Code writes a `Verified:` line in `code.md` after every full verification run but the baseline, and ship one in `ship.md` for the run that lands; a run whose fingerprint moved is not green and gets none' \
+  'the `From:` line only in a check' 'has the current change key on its `Change key:` line' \
+  '`From:` line holds the previous round'"'"'s change key with the same spec hash' \
+  'Record every acceptance in `ship.md` as an `Accepted:` line with the change key it covers, for a finding that of the last round' \
+  'An acceptance never applies to another key'; do
+  grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
+done
+grep -qF 'the contract'"'"'s `Verified:` line for each full verification run' "$PROSE/t-code/SKILL.md" ||
+  missing="$missing [t-code: Verified line]"
+grep -qF 'Follow each finding line with the triggering condition' "$PROSE/t-review/SKILL.md" ||
+  missing="$missing [t-review: finding line]"
+if [[ -z "$missing" ]]; then
+  ok_test "each gate names the recorded line it reads"
+else
+  nok "a gate no longer names its recorded line:$missing"
+fi
+
+ROUND="$(code_line "$BUNDLE/EPIC-CONTRACT.md" '## Round ' || true)"
+FROM="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'From: ' || true)"
+BASE_LINE="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Base: ' || true)"
+CHANGE_KEY="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Change key: ' || true)"
+FINDING="$(code_line "$BUNDLE/EPIC-CONTRACT.md" '<ID> ' || true)"
+ACCEPTED="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Accepted: ' || true)"
+
+# t-epic's pre-review gate reads code.md's last Verified: line, which must be
+# green and carry the change key it computes. Pass case: the last run was green
+# for the current key. Stop cases: a baseline alone writes no line, and a later
+# failing run or an edit after the green run fails the gate though a green line
+# remains.
+pre_review() { # code.md, worktree, spec hash
+  local last want
+  last="$(grep '^Verified: ' "$1" | tail -n 1)"
+  want="$(fill "${VERIFIED%%; command*}" status=0 fingerprint="$(fingerprint "$2")" spec-hash="$3")"
+  [[ -n "$VERIFIED" && "$last" == "$want; command "* ]]
+}
+repo="$(new_epic verified)"
+spec="$(git -C "$repo" hash-object .epics/demo/spec.md)"
+code="$repo/.epics/demo/code.md"
+printf '## Summary\n\nThe design as built.\n' >"$code"
+gate=""
+pre_review "$code" "$repo" "$spec" && gate="$gate baseline"
+printf 'two\n' >"$repo/app.txt"
+fill "$VERIFIED" status=0 fingerprint="$(fingerprint "$repo")" spec-hash="$spec" command=verify >>"$code"
+pre_review "$code" "$repo" "$spec" || gate="$gate green"
+fill "$VERIFIED" status=3 fingerprint="$(fingerprint "$repo")" spec-hash="$spec" command=verify >>"$code"
+pre_review "$code" "$repo" "$spec" && gate="$gate later-failure"
+fill "$VERIFIED" status=0 fingerprint="$(fingerprint "$repo")" spec-hash="$spec" command=verify >>"$code"
+printf 'three\n' >"$repo/app.txt"
+pre_review "$code" "$repo" "$spec" && gate="$gate edited"
+if [[ -z "$gate" ]]; then
+  ok_test "the pre-review gate passes only a green last Verified: line for the current key"
+else
+  nok "the pre-review gate misjudged:$gate"
+fi
+
+# Rounds are written from the contract's round and finding lines. t-epic's
+# round check reads the last round's lines; ship's step 1 lists its findings
+# marked open or carried and looks for an Accepted: line naming each.
+round() { # n, mode, from key or -, base, key
+  fill "$ROUND" n="$1" "full review | repair check | rebase check=$2"
+  if [[ "$3" != - ]]; then printf '%s\n' "${FROM%%change*}$3"; fi
+  fill "$BASE_LINE" commit="$4"
+  printf '%s\n' "${CHANGE_KEY%%change*}$5"
+}
+finding() { # ID, severity, status
+  fill "$FINDING" ID="$1" "blocker | major | minor=$2" "open | resolved | carried=$3" file:line=app.txt:1 'claim in one line=a claim'
+  printf 'Detail.\n'
+}
+last_round() { awk -v head="${ROUND%%<n>*}" 'index($0, head) == 1 { buf = "" } { buf = buf $0 "\n" } END { printf "%s", buf }' "$1"; }
+round_is() { # review.md, mode, from key or -, key
+  local last
+  last="$(last_round "$1")"
+  [[ "$(printf '%s\n' "$last" | sed -n 1p)" == "${ROUND%%<n>*}"*": $2" &&
+    "$(printf '%s\n' "$last" | grep "^${CHANGE_KEY%%change*}")" == "${CHANGE_KEY%%change*}$4" ]] || return 1
+  [[ "$3" == - ]] || [[ "$(printf '%s\n' "$last" | grep "^${FROM%%change*}")" == "${FROM%%change*}$3" ]]
+}
+unaccepted() { # review.md, ship.md
+  local id
+  for id in $(last_round "$1" | awk '$2 ~ /^(blocker|major|minor)$/ && $3 ~ /^(open|carried):$/ { print $1 }'); do
+    sed -n "s/^${ACCEPTED%%<*}\([^;]*\);.*/\1/p" "$2" | grep -qxF "$id" || printf '%s ' "$id"
+  done
+}
+K1="change 1111111111111111111111111111111111111111 spec $spec"
+K2="change 2222222222222222222222222222222222222222 spec $spec"
+review="$TMP/review.md" ship="$TMP/ship.md"
+{
+  round 1 'full review' - base1 "$K1"
+  finding R1 major open
+  finding R2 minor open
+  finding R3 major open
+  round 2 'repair check' "$K1" base1 "$K2"
+  finding R1 major resolved
+  finding R2 minor open
+  finding R3 major carried
+} >"$review"
+: >"$ship"
+before_acceptance="$(unaccepted "$review" "$ship")"
+{
+  fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R3' fingerprint=1111111111111111111111111111111111111111 \
+    spec-hash="$spec" "the human | t-epic's proposal=the human" "their words, or the reason=keep it as is"
+  fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R2' fingerprint=2222222222222222222222222222222222222222 \
+    spec-hash="$spec" "the human | t-epic's proposal=t-epic's proposal" "their words, or the reason=unlikely path"
+} >"$ship"
+if round_is "$review" 'repair check' "$K1" "$K2" && ! round_is "$review" 'full review' - "$K2" &&
+  ! round_is "$review" 'repair check' "$K1" "$K1" && ! round_is "$review" 'repair check' "$K2" "$K2"; then
+  ok_test "t-epic's round check passes the round it asked for and voids a wrong mode, key or From"
+else
+  nok "t-epic's round check misread the round lines"
+fi
+if [[ "$before_acceptance" == 'R2 R3 ' && -z "$(unaccepted "$review" "$ship")" ]] && grep -q '^R1 major resolved: ' "$review"; then
+  ok_test "ship needs an Accepted: line for each open or carried finding, and none for a resolved one"
+else
+  nok "ship's step 1 misread the finding or Accepted: lines (before: $before_acceptance)"
 fi
 
 if [[ $FAIL -eq 0 ]]; then

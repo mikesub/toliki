@@ -11,8 +11,8 @@ stop without writing `review.md` and ask the human to open one.
 Locate the epic's worktree and compute the base and the change key before
 reading, saving the diff you review as `reviewed-<fingerprint>.diff` as the
 contract describes. Read `spec.md`. Do not read `architecture.md`, `code.md`,
-`summary.md`, `ship.md`, builder reports, the builder conversation or
-epic commit messages. Read the project's own instructions and source as needed.
+`ship.md`, `epic-log.md`, builder reports, the builder conversation or epic
+commit messages. Read the project's own instructions and source as needed.
 
 A full review, the default mode, covers the whole change (`git -C <worktree>
 diff <base>`: committed, staged and unstaged edits plus staged new files). Also
@@ -24,14 +24,14 @@ tests prove the claimed behavior. Report concrete defects that matter; avoid
 style findings and speculative hardening.
 
 A repair check or rebase check starts from the `From:` key in its brief, which
-must be the change key of the last round in `review.md`, and both that round's
-saved diff and yours must hash to their keys; otherwise stop and report the
-mismatch. Read your earlier rounds and the delta: `git diff --no-index` of the
-`From:` round's saved diff and yours. Judge from current code,
-never from your memory of earlier rounds or a builder's account:
+must be the change key of the last round in `review.md`, on its `Change key:`
+line, and both that round's saved diff and yours must hash to their keys;
+otherwise stop and report the mismatch. Read your earlier rounds and the delta:
+`git diff --no-index` of the `From:` round's saved diff and yours. Judge from
+current code, never from your memory of earlier rounds or a builder's account:
 
-- In a repair check, judge each finding named in the brief as resolved or
-  still open.
+- In a repair check, judge each finding named in the brief as `resolved` or
+  still `open`.
 - In a rebase check, also read what main changed since the `From:` round's
   `Base:` in the files the change touches, `git -C <worktree> diff <that base>
   main -- <files>` with the files from `git -C <worktree> diff --name-only
@@ -48,12 +48,12 @@ the full verification is t-ship's gate. Never edit code, tests, the index or
 Git history.
 
 Write only `review.md` and your saved diff. Append one round per review and
-keep earlier rounds. Start the round with a heading naming its number and mode,
-then for a check the line `From: <its From key>`, then the line `Base:` with
-the base commit and the line `Change key:` with
-the change key you computed before reading. Follow with a brief scope
-statement, the tests you ran and their results, and finding IDs (R1, R2, …)
-that later rounds keep for the same defect. Rate each finding:
+keep earlier rounds. Open the round with the contract's round lines: its number
+and mode, for a check the `From:` key from your brief, the base commit, and the
+change key you computed before reading. Follow with a brief scope statement,
+the tests you ran and their results, and a finding line for each finding,
+`open` unless a check resolves or carries it, with an ID (R1, R2, …) that later
+rounds keep for the same defect. Rate each finding:
 
 - blocker: an unmet requirement, data loss, a security hole or a broken main
   path;
@@ -61,11 +61,10 @@ that later rounds keep for the same defect. Rate each finding:
   proves;
 - minor: a contained defect on an unlikely path.
 
-For each finding include severity, `file:line`, the triggering condition and
-consequence, and a concrete fix or test that would expose it. Report each unmet
-requirement as a blocker finding, and list verification gaps explicitly. If
-there are no qualifying defects, say so; a failing test must still be
-disclosed.
+Follow each finding line with the triggering condition and consequence, and a
+concrete fix or test that would expose it. Report each unmet requirement as a
+blocker finding, and list verification gaps explicitly. If there are no
+qualifying defects, say so; a failing test must still be disclosed.
 
 Recompute the change key after writing. If it changed, tell the human the
 review does not apply to the current code; never replace the recorded key.
