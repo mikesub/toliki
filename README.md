@@ -2,50 +2,60 @@
 
 # toliki
 
-Six agent skills for a human-led coding workflow on your own machine. Each
+Seven agent skills for a human-led coding workflow on your own machine. Each
 feature ("epic") goes through phases — spec, optional architecture, code,
-independent review, ship — and the agent does the Git work with plain `git`
-commands the skills spell out. Run the phases yourself, or run **t-epic** and
-stay in one session where you approve the spec and it decides the rest on its
-own recommendations, stopping for you only at escalations. Works in any agent
-harness that loads `SKILL.md` skills; setup wires Claude Code and Codex, and
-t-epic needs a harness with subagents.
+independent review, ship, and once you say push, live checks — and the agent
+does the Git work with plain `git` commands the skills spell out. Run the phases
+yourself, or run **t-epic** and stay in one session where you approve the spec
+and it decides the rest on its own recommendations, stopping for you only at
+escalations. Works in any agent harness that loads `SKILL.md` skills; setup
+wires Claude Code and Codex, and t-epic needs a harness with subagents.
 
 ```text
-t-spec -> [t-architect] -> t-code -> t-review -> t-ship
+t-spec -> [t-architect] -> t-code -> t-review -> t-ship -> [t-live]
                              ^           |
                              +- repairs -+
 ```
 
-No phase starts the next one. Run by hand, you read each handover and choose
-what happens next; t-epic does that sequencing for you. See the
-[skills overview](skills/epic/README.md) and the
+No phase starts the next one. Each phase takes its recommended answer where one
+option is favoured and lists those answers for you to overrule; it asks you only
+when no option is favoured, when only you can act, or for a decision the
+contract keeps for you, such as approving a spec or accepting a blocker. Run by
+hand, you read each handover and choose what happens next; t-epic does that
+sequencing for you. See the [skills overview](skills/epic/README.md) and the
 [shared contract](skills/epic/EPIC-CONTRACT.md) for the exact rules.
 
 ## One session per epic
 
 `/t-epic` runs in the main checkout. You agree the spec with it and approve it:
-it asks you every open question with its recommendation and never approves the
-spec itself. It has no architecture phase: to discuss the design before
-coding, run t-spec and then t-architect by hand, in a session of their own,
-before starting t-epic, which picks up that spec for your approval. A subagent
-writes the code, the verification result and, at the top of `code.md`, a
-one-page summary of the design as built. A fresh reviewer subagent, briefed
-with nothing but the epic and its worktree, reviews the change. t-epic triages
-the findings at once on its own proposal: fix every blocker and major and each
-small, local minor; defer the other minors. It shows you the triage and applies
-it without asking. The coder fixes each finding marked fix or disputes it with
-evidence; a disputed blocker or major comes to you at once, with the reviewer's
-claim and the coder's evidence side by side. A fresh reviewer checks only what
-the repair changed. Then t-epic ships.
+it writes its recommended answers into the spec as numbered assumptions for you
+to strike or change, asks you only what has no favoured option or stays yours,
+and never approves the spec itself. It has no architecture phase: to discuss the
+design before coding, run t-spec and then t-architect by hand, in a session of
+their own, before starting t-epic, which picks up that spec for your approval.
+While you are still there, t-epic installs dependencies and runs the full
+verification once as a baseline, so a red baseline comes up before you approve,
+not after. A subagent writes the code, shows each numbered requirement by a
+test, and writes the verification result and, at the top of `code.md`, a
+one-page summary of the design as built. A fresh reviewer subagent, briefed with
+nothing but the epic and its worktree, reviews the change. t-epic triages the
+findings at once on its own proposal: fix every blocker and major, and with them
+each small, local minor; with only minors left, it defers them all and ships,
+and its report lists each one. It shows you the triage and applies it without
+asking. The coder fixes each finding marked fix or disputes it with evidence; a
+disputed blocker or major comes to you at once, with the reviewer's claim and
+the coder's evidence side by side. A fresh reviewer checks only what the repair
+changed. Then t-epic ships.
 
-After approval t-epic answers the subagents' questions on its own
-recommendation. It asks you only when no option is favoured or the answer would
-change the spec, when a reviewer needs you, say to log in, before it would
-accept, defer or reject a blocker or major, and when a safety check stops it. It
-appends every decision to an `epic-log.md` beside the handovers, and its report
-lists your decisions and, separately, every one it took on its own
-recommendation.
+After approval the subagents take their own recommendations and report each
+answer they took; t-epic logs it and steps in only when it would have answered
+differently. It asks you only when no option is favoured or the answer would
+change the spec, before it would accept, defer or reject a blocker or major, and
+when a safety check stops it; where the harness can notify you, it does so at
+each stop and once it has shipped. It appends every decision to an `epic-log.md`
+beside the handovers, and its report lists your decisions and, separately, every
+one taken on a recommendation. Once it has shipped and you say push, t-epic runs
+t-live: it pushes main, waits for the deploy and runs the spec's live checks.
 
 The review cannot loop by itself. There is one full review per epic. Later
 checks judge only the repair's own diff and carry everything else forward. The
@@ -54,24 +64,33 @@ rounds t-epic stops and asks you.
 
 ## How an epic runs
 
-- **t-spec** agrees requirements with you and creates branch `epic/<title>`
-  in a worktree at `worktrees/<repo>/<title>`, in a shared folder beside the
-  main checkout (`~/code/app` -> `~/code/worktrees/app/<title>`).
+- **t-spec** agrees requirements with you, its recommended answers listed as
+  assumptions, writes the live checks to run after deploy, states the feature's
+  real use (who, what scale, which inputs are trusted, what data must not be
+  lost), notes in a short code map where the change meets the existing code, and
+  creates branch `epic/<title>` in a worktree at `worktrees/<repo>/<title>`, in
+  a shared folder beside the main checkout (`~/code/app` ->
+  `~/code/worktrees/app/<title>`).
 - **t-architect** (optional) proposes a design for discussion.
-- **t-code** implements in that worktree, stages the change, runs the
-  project's full verification command, and records the result with a
-  fingerprint of the exact change it tested.
-- **t-review** runs in a fresh session, reads only the spec and the code
-  (never the coder's notes), runs the relevant tests itself, and records the
-  fingerprint of the change it reviewed. A full review also starts the app as
-  the spec's walk-through says, tries each requirement it can see in a real
-  browser, and ends with one line per numbered requirement: met, unmet or
-  unproven.
+- **t-code** implements in that worktree, shows each requirement by a test,
+  stages the change, runs the project's full verification command, and records
+  the result with a fingerprint of the exact change it tested.
+- **t-review** runs in a fresh session, reads only the spec and the code (never
+  the coder's notes), runs the relevant tests itself, and records the
+  fingerprint of the change it reviewed. It drives no browser: a full review
+  ends with one line per numbered requirement, met, unmet, unproven, or live
+  when a live check in the spec names it and the code implements it. Each
+  finding names a path a real user or caller can take; a case the spec's real
+  use rules out, or no caller reaches, is listed as excluded rather than rated,
+  and t-epic shows you every one.
 - **t-ship** makes one commit, re-verifies it, and fast-forwards local `main`
-  (`--ff-only`) only when the review's fingerprint still matches the change,
-  or you explicitly accept unreviewed code. It then archives the handovers and
+  (`--ff-only`) only when the review's fingerprint still matches the change, or
+  you explicitly accept unreviewed code. It then archives the handovers and
   removes the worktree and branch with Git's own safety checks (no `--force`,
   `branch -d` only).
+- **t-live** runs only when you say push: it pushes main with a plain push,
+  never forced, waits for the deploy, runs the live checks in a real browser
+  exactly as written, and records each as pass, fail or not run.
 
 The change fingerprint hashes `git diff --binary` against the merge base with
 main (the [contract](skills/epic/EPIC-CONTRACT.md) gives the exact command):
@@ -84,8 +103,8 @@ archived under the main checkout's `.epics/<title>/releases/<commit>/`. Other
 ignored files in the worktree are copied to `.epics/<title>/preserved/<commit>/`
 unless a project command or tool recreates them (dependencies, build output,
 caches) or they match the main checkout's copy; ship decides this itself and
-copies anything it is unsure of.
-Everything stays local: nothing is pushed, and no issue or PR is created.
+copies anything it is unsure of. Everything stays local, and no issue or PR is
+created, except that t-live pushes main when you say so.
 
 ## What it expects
 
@@ -95,9 +114,8 @@ Everything stays local: nothing is pushed, and no issue or PR is created.
 - A documented full verification command per project, ideally
   `package.json`'s `scripts.verify`; otherwise t-spec agrees one with you and
   records it in the spec.
-- For the reviewer's walk-through of a change with a UI, a harness that can
-  drive a real browser; without one, those requirements stay unproven and
-  t-epic stops for you.
+- For t-live's checks of a change with a UI, a harness that can drive a real
+  browser; without one, every check is recorded as not run.
 
 ## Setup
 
@@ -118,9 +136,8 @@ repositories.
 
 ## Developing
 
-[AGENTS.md](AGENTS.md) has the maintenance rules; `CLAUDE.md` only imports
-it. `./test.sh` runs every suite; they are hermetic and use temporary
-repositories and homes.
+[CLAUDE.md](CLAUDE.md) has the maintenance rules. `./test.sh` runs every
+suite; they are hermetic and use temporary repositories and homes.
 
 ## Caveats
 

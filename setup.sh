@@ -20,7 +20,7 @@ usage() {
 Usage: ./setup.sh
 
 Installs the local epic skills (t-spec, t-architect, t-code, t-review, t-ship,
-t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code)
+t-live, t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code)
 and ~/.agents/skills (Codex), as copies. Uncommitted changes are not installed:
 commit, then re-run to release. Removes copies of skills that no longer exist.
 

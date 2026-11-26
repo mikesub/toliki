@@ -5,8 +5,8 @@ description: Ship a local epic as one verified commit fast-forwarded onto local 
 
 Read the [shared contract](EPIC-CONTRACT.md). The user's invocation authorizes
 the commit, rebase, fast-forward of main and safe cleanup; do not ask for
-routine permission. Never publish or deploy, and do not launch reviewers or
-coders.
+routine permission. Never push, publish or deploy, and do not launch reviewers
+or coders.
 
 First find out whether the epic has landed. While `git -C <main> worktree list
 --porcelain` lists a worktree on branch `epic/<title>`, only that worktree's
@@ -24,7 +24,9 @@ there is nothing to ship. If a rebase is in progress, continue with step 3.
    the contract requires. List the last round's finding lines marked `open`
    or `carried`, unmet requirements included, each numbered requirement in
    `spec.md` with no `Requirement` line in the last full review, which counts
-   as unmet, and any open decisions in the handovers; each needs an
+   as unmet, each `live` line that cites no live check in `spec.md` naming its
+   requirement, or whose requirement a `Not checked live:` line lists, which
+   counts as unmet too, and any open decisions in the handovers; each needs an
    `Accepted:` line in `ship.md` that still applies: the human's explicit
    acceptance, or for a minor finding t-epic's deferral on its triage
    proposal, and `code.md` dispositions never clear a finding. Such
@@ -113,7 +115,8 @@ there is nothing to ship. If a rebase is in progress, continue with step 3.
    stops, main keeps the commit; report which resources remain.
 
 Report the commit on main, verification, review status and acceptances, the
-archive and preserved paths, and what cleanup removed or kept.
+live checks still to run, with the requirements marked `live` not proven until
+they pass, the archive and preserved paths, and what cleanup removed or kept.
 
 Run within t-epic's session, hand a stale review or a failed verification back
 to t-epic.

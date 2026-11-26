@@ -23,14 +23,6 @@ requirements coverage, bugs, regressions, error handling, security, and whether
 tests prove the claimed behavior. Report concrete defects that matter; avoid
 style findings and speculative hardening.
 
-When `spec.md`'s `Walk-through:` line names a way, start the app from the
-worktree as it says and exercise each requirement whose behavior shows in the
-UI in a real browser, as a user would, then stop the app; with `Walk-through:
-none`, tests and code are the evidence, as they are for a spec written before
-that line existed. Ask the human when you need them, for example to log in. A requirement you could not exercise, because you cannot
-drive a browser or the app does not start, is `unproven` with a major finding
-saying why, never `met`.
-
 A repair check or rebase check starts from the `From:` key in its brief, which
 must be the change key of the last round in `review.md`, on its `Change key:`
 line, and both that round's saved diff and yours must hash to their keys;
@@ -39,17 +31,16 @@ otherwise stop and report the mismatch. Read your earlier rounds and the delta:
 current code, never from your memory of earlier rounds or a builder's account:
 
 - In a repair check, judge each finding named in the brief as `resolved` or
-  still `open`, one the walk-through found from the running app, not from code
-  alone.
+  still `open`.
 - In a rebase check, also read what main changed since the `From:` round's
   `Base:` in the files the change touches, `git -C <worktree> diff <that base>
   main -- <files>` with the files from `git -C <worktree> diff --name-only
   <base>`, and judge how the two interact.
 - List every other open finding as carried when the delta does not touch its
   file; otherwise judge it again under the same ID.
-- Report new defects only inside the delta, and a blocker you notice outside
-  it as a finding marked outside the delta. Do not widen the check into
-  another full review.
+- Report new defects only inside the delta, and a blocker you notice outside it
+  as a finding marked outside the delta. Do not widen the check into another
+  full review.
 
 Run the tests that exercise the change yourself; do not rely on the coder's
 account. They are not the full verification and never make the change green;
@@ -66,18 +57,46 @@ rounds keep for the same defect. Rate each finding:
 
 - blocker: an unmet requirement, data loss, a security hole or a broken main
   path;
-- major: a real defect on a plausible path, or required behavior that neither
-  a test nor the walk-through proves;
-- minor: a contained defect on an unlikely path.
+- major: a real defect on a plausible path, required behavior that no test
+  proves and no live check names, or behavior a test could show that no test
+  proves, even when a live check names it;
+- minor: a defect on an unlikely but reachable path whose harm is contained and
+  recoverable. Likelihood discounts only recoverable harm: lost data, a security
+  hole or corrupted stored state on any reachable path is never minor.
 
-Follow each finding line with the triggering condition and consequence, and a
-concrete fix or test that would expose it. Report each unmet requirement as a
-blocker finding, and list verification gaps explicitly. If there are no
-qualifying defects, say so; a failing test must still be disclosed. End a full
-review with the contract's `Requirement` line for each numbered requirement,
-citing what you saw where you exercised it; for a spec written before
+Follow each finding line with the triggering condition and its path: a
+sequence that a user, or any current caller or entry point in the code, can
+actually perform, citing `file:line` of the caller that reaches the defect
+today. A trigger with no such path is not a finding. An unmet or unproven
+requirement and a finding against the spec cite their own evidence instead.
+Then give the consequence and a concrete fix or test that would expose it.
+
+A case whose trigger the spec's statement of real use excludes, or that no
+current caller or entry point reaches, gets no severity and is not a finding:
+record it as the contract's `Excluded:` line, so every case you considered and
+dropped is on record. List those you met while reviewing; do not go looking for
+more. When the code shows a statement of real use is itself wrong, such as a
+single user in the spec while the code serves several, report a major finding
+against the spec, citing the statement and the `file:line`; fixing it changes
+the spec, so it reaches the human. Review a spec written before the statement of
+real use existed as before: nothing is excluded, and a finding needs no path.
+
+Report each unmet requirement as a blocker finding, and list verification gaps
+explicitly. If there are no qualifying defects, say so; a failing test must
+still be disclosed. End a full review with the contract's `Requirement` line for
+each numbered requirement, citing its evidence; for a spec written before
 requirements were numbered, give one for each requirement you identify, citing
-its words in place of `<n>`.
+its words in place of `<n>`. Required behavior is `met` only on a test; code at
+`file:line` alone makes `met` only a requirement that describes no runtime
+behavior. Write `live`, citing the check, only for a requirement whose behavior
+shows only in the deployed app, that a live check in `spec.md` names and no `Not
+checked live:` line lists, and only after reading the code and finding the
+behavior implemented; code that does not implement it is `unmet`, and a
+requirement a test proves is `met` even when a check names it. A requirement
+listed `Not checked live:` is `met` only on a test, with the external system
+faked as the project's tests do, and otherwise `unproven`. A spec with a
+`Walk-through:` line and no live checks, written before they existed, is
+reviewed with tests as the evidence and nothing live.
 
 Recompute the change key after writing. If it changed, tell the human the
 review does not apply to the current code; never replace the recorded key.

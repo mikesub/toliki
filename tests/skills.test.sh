@@ -10,8 +10,17 @@ set -euo pipefail
 # delegation in every brief; code.md carries the design summary, and a repair
 # answers findings by fixing or disputing them. t-epic has no architecture
 # phase, t-code settles a wide change's approach before implementing, the spec
-# numbers its requirements for good, and a full review exercises the change in
-# a real browser and fails closed when it cannot.
+# numbers its requirements for good. The coder meets the reviewer's bar before its final run, and required
+# behavior is met only on a test; t-epic settles the baseline while the human
+# is there; a delegated phase takes its own recommendations and
+# stops only at the cases the contract lists; t-epic notifies at each stop,
+# spends no code round on minors alone, and the spec carries a code map. Every
+# phase takes its favoured choice, with one list of what stays the human's;
+# t-spec writes assumptions; findings need a real path and are judged against
+# the spec's statement of real use. Nothing but t-live drives a browser: the
+# spec carries live checks that only look or act inside the app, a
+# requirement a check names may pass review as live, and t-live alone pushes,
+# never forced, and runs only the steps written.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -29,7 +38,7 @@ nok() { FAIL=$((FAIL + 1)); printf '  FAIL %s\n' "$1"; }
 # single-word checks read the real files.
 flatten() { mkdir -p "$(dirname "$2")" && LC_ALL=C tr -s '[:space:]' ' ' <"$1" >"$2"; }
 PROSE="$TMP/prose/skills/epic"
-for file in "$ROOT/README.md" "$ROOT/AGENTS.md" "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
+for file in "$ROOT/README.md" "$ROOT/CLAUDE.md" "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
   flatten "$file" "$TMP/prose/${file#"$ROOT/"}"
 done
 
@@ -59,8 +68,8 @@ SKILLS=""
 for dir in "$BUNDLE"/*/; do
   [[ -f "$dir/SKILL.md" ]] && SKILLS="${SKILLS:+$SKILLS }$(basename "$dir")"
 done
-if [[ "$SKILLS" == "t-architect t-code t-epic t-review t-ship t-spec" ]]; then
-  ok_test "the bundle holds the six t-* skills"
+if [[ "$SKILLS" == "t-architect t-code t-epic t-live t-review t-ship t-spec" ]]; then
+  ok_test "the bundle holds the seven t-* skills"
 else
   nok "unexpected skills: $SKILLS"
 fi
@@ -111,13 +120,16 @@ else
   nok "t-epic drifted:$missing"
 fi
 
-# The spec is the human's gate: t-epic asks its open questions and waits for
-# approval. After approval it takes its own recommendation, triage included,
+# The spec is the human's gate: t-epic writes its recommended answers as the
+# spec's assumptions, asks only what has no favoured option or stays the
+# human's, and waits for an approval that covers the assumptions. After approval it takes its own recommendation, triage included,
 # and stops for the human only when no option is favoured, the spec would
 # change, a blocker or major would go unfixed, the code rounds are spent, or a
 # safety check fails. Its report keeps those decisions apart from the human's.
 missing=""
-for phrase in 'Spec, the human'"'"'s gate' 'each with your recommendation, and wait for the answer' \
+for phrase in 'Spec, the human'"'"'s gate' \
+  'write your recommended answers in `spec.md` as its assumptions, an answer that settles behavior also as a numbered requirement, and ask them, waiting for each answer, only what has no favoured option or stays theirs under the contract' \
+  'Ask the human to approve the spec and wait, showing them its assumptions, which the approval covers' \
   'settle at spec are theirs to decide' 'never approve it' \
   'take your recommended answer to each' 'log it, and resume that subagent with the answers, saying whose each is' \
   'when no option is favoured, at a stop this skill names' 'would change `spec.md`' \
@@ -134,7 +146,7 @@ done
 description="$(grep '^description: ' "$BUNDLE/t-epic/SKILL.md")"
 [[ "$description" == *'wait for their approval'* && "$description" == *'own recommendations'* &&
   "$description" == *'only at escalations'* ]] || missing="$missing [t-epic description]"
-for phrase in 'which takes that answer or asks the human' 'Only a minor finding can' \
+for phrase in 't-epic answers that question or asks the human' 'Only a minor finding can' \
   'the phase records the answer in its own handover'; do
   grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
 done
@@ -146,7 +158,7 @@ fi
 
 # Stop case: nothing still describes triage as the human's gate or a stop.
 stale=""
-for file in "$TMP/prose/README.md" "$TMP/prose/AGENTS.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" \
+for file in "$TMP/prose/README.md" "$TMP/prose/CLAUDE.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" \
   "$PROSE"/t-*/SKILL.md; do
   for phrase in 'second gate' 'human'"'"'s triage' 'and review triage' 'review triage and' \
     'Ask one question: apply the proposal' 'spec approval and triage' 'you triage the findings'; do
@@ -182,10 +194,10 @@ fi
 # Stop case: no file mentions the removed summary.md, and nothing has a coder
 # return its summary for t-epic to save.
 stale=""
-for file in "$ROOT/README.md" "$ROOT/AGENTS.md" "$ROOT/CLAUDE.md" "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
+for file in "$ROOT/README.md" "$ROOT/CLAUDE.md" "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
   grep -qF 'summary.md' "$file" && stale="$stale [${file#"$ROOT/"}]"
 done
-for file in "$TMP/prose/README.md" "$TMP/prose/AGENTS.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
+for file in "$TMP/prose/README.md" "$TMP/prose/CLAUDE.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
   for phrase in 'returns its summary' 'returns the summary' 'saves it unchanged' 'saving the coder' \
     'refuse a file a subagent writes'; do
     grep -qiF -- "$phrase" "$file" && stale="$stale [${file#"$TMP/prose/"}: $phrase]"
@@ -222,7 +234,7 @@ fi
 # Stop case: no skill keeps a reply-to-review mode or a reply step, and the
 # triage screen no longer shows a coder's reply.
 stale=""
-for file in "$TMP/prose/README.md" "$TMP/prose/AGENTS.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
+for file in "$TMP/prose/README.md" "$TMP/prose/CLAUDE.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
   for phrase in 'reply to a review' 'reply to the review' 'Asked to reply' 'replies to findings' \
     'replies to each finding' 'the coder'"'"'s reply' 'replying coder' 'answer each open finding with agree'; do
     grep -qiF -- "$phrase" "$file" && stale="$stale [${file#"$TMP/prose/"}: $phrase]"
@@ -277,21 +289,26 @@ fi
 # paragraph that says so first; no earlier paragraph switches mode. Paragraphs
 # are blank-line separated, so awk's paragraph mode prints one per line.
 paragraphs() { awk 'BEGIN { RS = "" } { gsub(/[[:space:]]+/, " "); print }' "$1"; }
-MODE='Delegated by|delegated by t-epic|under t-epic|within t-epic'
-# Pass and stop cases on samples: a closing paragraph passes, an interleaved
-# switch is caught.
+# Matched without regard to case, so a sentence that opens with the switch is
+# caught as well.
+MODE='delegated by|under t-epic|within t-epic'
+# Pass and stop cases on samples: a closing paragraph passes, and an
+# interleaved switch is caught, also when it opens a paragraph capitalised.
 printf 'Do the work.\n\nDelegated by t-epic, return\nquestions.\n' >"$TMP/closing.md"
 printf 'Do the work; under t-epic,\nreturn questions.\n\nStop.\n' >"$TMP/interleaved.md"
+printf 'Under t-epic, return\nquestions.\n\nDelegated by t-epic, stop.\n' >"$TMP/capitalised.md"
 closing_ok() { # file, first words of its closing paragraph
-  [[ "$(paragraphs "$1" | tail -n 1)" == "$2"* ]] && ! paragraphs "$1" | sed '$d' | grep -qE "$MODE"
+  [[ "$(paragraphs "$1" | tail -n 1)" == "$2"* ]] && ! paragraphs "$1" | sed '$d' | grep -qiE "$MODE"
 }
-if closing_ok "$TMP/closing.md" 'Delegated by t-epic,' && ! closing_ok "$TMP/interleaved.md" 'Delegated by t-epic,'; then
-  ok_test "the closing-paragraph check passes a closing paragraph and catches an interleaved one"
+if closing_ok "$TMP/closing.md" 'Delegated by t-epic,' && ! closing_ok "$TMP/interleaved.md" 'Delegated by t-epic,' &&
+  ! closing_ok "$TMP/capitalised.md" 'Delegated by t-epic,'; then
+  ok_test "the closing-paragraph check passes a closing paragraph and catches an interleaved one, capitalised or not"
 else
   nok "the closing-paragraph check misjudged its samples"
 fi
 for pair in 't-code:Delegated by t-epic,' \
-  't-spec:Run within t-epic'"'"'s session,' 't-ship:Run within t-epic'"'"'s session,'; do
+  't-spec:Run within t-epic'"'"'s session,' 't-ship:Run within t-epic'"'"'s session,' \
+  't-live:Run within t-epic'"'"'s session,'; do
   name="${pair%%:*}" first="${pair#*:}"
   if closing_ok "$BUNDLE/$name/SKILL.md" "$first"; then
     ok_test "$name keeps what applies under t-epic in its closing paragraph"
@@ -303,7 +320,7 @@ done
 # t-architect, which a human runs by hand, so neither has such a paragraph;
 # t-architect names neither t-epic nor delegation at all.
 for name in t-architect t-review; do
-  if ! paragraphs "$BUNDLE/$name/SKILL.md" | grep -qE "$MODE"; then
+  if ! paragraphs "$BUNDLE/$name/SKILL.md" | grep -qiE "$MODE"; then
     ok_test "$name has no mode that applies only under t-epic"
   else
     nok "$name switches mode under t-epic"
@@ -330,7 +347,7 @@ grep -qi 'route' "$E" && missing="$missing [t-epic: route]"
 steps="$(sed -n 's/^\([0-9][0-9]*\. [A-Za-z]*\).*/\1/p' "$BUNDLE/t-epic/SKILL.md" | tr '\n' ' ')"
 [[ "$steps" == '1. Spec 2. Code 3. Review 4. Triage 5. Repair 6. Ship ' ]] || missing="$missing [t-epic steps: $steps]"
 for phrase in 'a refreshed approved copy (step 1)' 'Check the result as in step 2' \
-  'With no open findings, go to step 6' 'With nothing to fix, go to step 6' \
+  'With no open findings, show the human the round'"'"'s `Excluded:` lines and go to step 6' 'With nothing to fix, go to step 6' \
   'go to step 6; otherwise triage what the check reports (step 4)' 'repair check of the repaired findings (step 5)'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
@@ -344,7 +361,7 @@ grep -qF 'delegates coding and review to subagents' "$PROSE/EPIC-CONTRACT.md" ||
 grep -qF 'run t-spec and then t-architect by hand, in a session of their own, before starting t-epic' "$TMP/prose/README.md" ||
   missing="$missing [README: t-architect by hand]"
 grep -qF 'run t-spec and t-architect by hand first' "$PROSE/README.md" || missing="$missing [overview: t-architect by hand]"
-for file in "$TMP/prose/README.md" "$TMP/prose/AGENTS.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
+for file in "$TMP/prose/README.md" "$TMP/prose/CLAUDE.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
   for phrase in 'delegates architecture' 'delegate architecture' 'delegate t-architect' 'architecture phase on its own' \
     'whether the change needs an architecture' 'architect decided' 'the architect'"'"'s included' \
     'the architect'"'"'s decision' 'architect first'; do
@@ -397,39 +414,549 @@ else
   nok "requirement numbering drifted:$missing"
 fi
 
-# A full review exercises the change as the spec's walk-through says, in a real
-# browser, asks the human for what only they can do, such as logging in, and
-# fails closed: a requirement it could not exercise is unproven with a major
-# finding, never met. t-epic asks the human for that and resumes the same
-# reviewer within its round, and the reviewer still edits nothing.
+# Nothing in spec, code, review or ship drives a browser or starts the app:
+# the reviewer runs the tests that exercise the change, rates behavior no test
+# proves and no live check names as a major, and reviews an older spec that
+# still has a Walk-through: line with tests as the evidence and nothing live.
+# Only t-live drives a browser. Stop cases: no other skill, the contract or the
+# README still has a walk-through to run, a login for the reviewer, or the
+# reviewer's could-not-exercise stop.
 R="$PROSE/t-review/SKILL.md"
 missing=""
-for phrase in 'When `spec.md`'"'"'s `Walk-through:` line names a way, start the app from the worktree as it says and exercise each requirement whose behavior shows in the UI in a real browser, as a user would' \
-  'with `Walk-through: none`, tests and code are the evidence' 'Ask the human when you need them, for example to log in' \
-  'as they are for a spec written before that line existed' \
-  'A requirement you could not exercise, because you cannot drive a browser or the app does not start, is `unproven` with a major finding saying why, never `met`' \
-  'one the walk-through found from the running app, not from code alone' \
-  'required behavior that neither a test nor the walk-through proves' 'citing what you saw where you exercised it' \
+for phrase in 'required behavior that no test proves and no live check names' 'citing its evidence' \
+  'A spec with a `Walk-through:` line and no live checks, written before they existed, is reviewed with tests as the evidence and nothing live' \
+  'Run the tests that exercise the change yourself' \
   'Never edit code, tests, the index or Git history' 'Recompute the change key after writing'; do
   grep -qF -- "$phrase" "$R" || missing="$missing [t-review: $phrase]"
 done
-grep -qF 'required behavior no test proves' "$R" && missing="$missing [t-review: only a test proves]"
-for phrase in 'when only they can act, such as to log a reviewer in' \
-  'A finding that the reviewer could not exercise the change is not the coder'"'"'s to fix: stop for the human' \
-  'or makes the walk-through possible for a repair check of that finding' \
-  'Every review round gets a fresh reviewer, resumed only within its round'; do
+grep -qF 'Every review round gets a fresh reviewer, resumed only within its round' "$E" || missing="$missing [t-epic: fresh reviewer]"
+for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md; do
+  case "$file" in */t-live/SKILL.md) continue ;; esac
+  for phrase in 'real browser' 'start the app' 'starts the app' 'log a reviewer in' 'say to log in' \
+    'could not exercise the change' 'walk-through found' 'walks the change through' 'walk-through step'; do
+    # The README names the browser t-live needs; its sentences about t-live are pinned below.
+    [[ "$file" == "$TMP/prose/README.md" && "$phrase" == 'real browser' ]] && continue
+    grep -qiF -- "$phrase" "$file" && missing="$missing [${file#"$TMP/prose/"}: $phrase]"
+  done
+done
+grep -o '[^.]*real browser[^.]*' "$TMP/prose/README.md" | grep -qv 't-live' && missing="$missing [README: a real browser outside t-live]"
+for file in "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md "$TMP/prose/README.md" "$PROSE/README.md"; do
+  [[ "$file" == "$R" ]] && continue
+  grep -qF 'Walk-through' "$file" && missing="$missing [${file#"$TMP/prose/"}: Walk-through]"
+done
+grep -qF 'a harness that can drive a real browser; without one, every check is recorded as not run' "$TMP/prose/README.md" ||
+  missing="$missing [README: browser for t-live]"
+grep -qF 'It drives no browser' "$TMP/prose/README.md" || missing="$missing [README: review drives no browser]"
+if [[ -z "$missing" ]]; then
+  ok_test "nothing but t-live drives a browser, and an older spec's walk-through is reviewed on tests"
+else
+  nok "in-workflow browser work came back:$missing"
+fi
+
+# before_in file first second: in the flat file, first appears before second's
+# first occurrence. Pass and stop cases on a sample.
+before_in() { local text; text="$(cat "$1")"; [[ "${text%%"$3"*}" != "$text" && "${text%%"$3"*}" == *"$2"* ]]; }
+printf 'Show the bar. Then run the check.\n' >"$TMP/order.flat"
+if before_in "$TMP/order.flat" 'Show the bar' 'Then run' && ! before_in "$TMP/order.flat" 'Then run' 'Show the bar' &&
+  ! before_in "$TMP/order.flat" 'Show the bar' 'not there'; then
+  ok_test "the order check passes text that comes first and catches text that comes after or a missing anchor"
+else
+  nok "the order check misjudged its sample"
+fi
+
+# The coder meets the reviewer's bar before its final full verification: a
+# test wherever a test can show the behavior, a live check named only for a
+# requirement one names, its own change re-read, and code.md naming the
+# evidence per requirement. Required behavior is met only on a test, in the
+# contract and t-review alike; code alone shows only a constraint.
+missing=""
+for phrase in 'show every numbered requirement in `spec.md` by a test wherever a test can show its behavior, faking an external system as the project'"'"'s tests do' \
+  'name a live check only for a requirement one in `spec.md` names whose behavior shows only in the deployed app, and code at `file:line` only for one that describes no runtime behavior' \
+  'the reviewer rates required behavior that no test proves and no live check names as a major' \
+  're-read your own change, `git -C <worktree> diff <base>`, against the numbered requirements' \
+  'the test, live check or `file:line` that shows each numbered requirement'; do
+  grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
+done
+before_in "$T" 'show every numbered requirement' 'Then run the full verification as the contract describes' ||
+  missing="$missing [t-code: the bar comes after the final run]"
+grep -F '| `code.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'the test, live check or `file:line` that shows each numbered requirement' ||
+  missing="$missing [contract: code.md row]"
+met='Required behavior is `met` only on a test'
+grep -qF -- "$met; code cited as \`file:line\` alone makes \`met\` only a requirement that describes no runtime behavior" \
+  "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: met]"
+grep -qF -- "$met; code at \`file:line\` alone makes \`met\` only a requirement that describes no runtime behavior" "$R" ||
+  missing="$missing [t-review: met]"
+grep -qF 'shows each requirement by a test, stages the change' "$TMP/prose/README.md" ||
+  missing="$missing [README: t-code]"
+if [[ -z "$missing" ]]; then
+  ok_test "the coder meets the reviewer's bar before its final run, and met needs a test"
+else
+  nok "the coder's bar or the met rule drifted:$missing"
+fi
+
+# t-epic settles at spec time, while the human is there, what would otherwise
+# stop the epic after approval: the baseline, whose result is in before
+# approval and whose Baseline: line a delegated coder reads; neither the
+# install nor the baseline may move the change. A delegated coder skips its own baseline only on a matching green
+# line, and running it changes nothing for t-code run by hand.
+missing=""
+for phrase in 'Settle now, while the human is here, what would otherwise stop the epic after approval' \
+  'install dependencies as the project documents. With no change yet, also run the baseline full verification as the contract describes' \
+  'in the background while the discussion continues when the harness can' \
+  'append its `Baseline:` line to the log. Its result must be in before approval; a red baseline goes to the human now' \
+  'With a change already present there is no clean state to baseline: run none and log no `Baseline:` line' \
+  'After the install and any baseline, an empty change must still have the empty hash and an existing one the same change key as before; otherwise show the human what moved and do not continue on your own' \
+  'edit none of the epic'"'"'s files, so they keep that independence' \
+  'The baseline of step 1 goes in as the contract'"'"'s `Baseline:` line'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
-grep -qF 'Agree with the human how the change can be seen working' "$PROSE/t-spec/SKILL.md" ||
-  missing="$missing [t-spec: walk-through]"
-for phrase in 'tries each requirement it can see in a real browser' 'a harness that can drive a real browser' \
-  'when a reviewer needs you, say to log in'; do
-  grep -qF -- "$phrase" "$TMP/prose/README.md" || missing="$missing [README: $phrase]"
+before_in "$E" 'Its result must be in before approval' 'Ask the human to approve the spec and wait' ||
+  missing="$missing [t-epic: the baseline comes after approval]"
+grep -qF 'Skip your own baseline only when the last `Baseline:` line in `epic-log.md` shows `exit 0`, the full verification command, and a `base` equal to the current `git -C <worktree> merge-base main HEAD`; with no such line, a different base or command, or a non-zero exit, run the baseline yourself' \
+  "$T" || missing="$missing [t-code: baseline skip]"
+grep -qF 'Before your first change to this epic, run the full verification as a baseline' "$T" ||
+  missing="$missing [t-code: its own baseline]"
+grep -qF 'a delegated coder reads the last one to decide whether it may skip its own baseline' "$PROSE/EPIC-CONTRACT.md" ||
+  missing="$missing [contract: Baseline line]"
+grep -F '| `epic-log.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'baseline' || missing="$missing [contract: log row]"
+if [[ -z "$missing" ]]; then
+  ok_test "t-epic settles the baseline before approval, and a coder skips only a matching green baseline"
+else
+  nok "the spec-time baseline drifted:$missing"
+fi
+
+# A delegated phase follows the contract's one rule for questions, except
+# that what it would ask goes back to t-epic: it returns the answers it took
+# when it finishes, and stops with the question unanswered only at the cases
+# the contract lists. delegated_stops_ok checks a flat contract for the rule
+# and every stop. Pass case: the contract. Stop cases: a copy with one stop
+# dropped, and one that still has every question returned first.
+STOPS=('it takes its recommended answer, records it in its handover as taken on its recommendation, continues, and lists those answers when it presents its handover'
+  'so it differs only in that what it would ask the human goes back to t-epic'
+  'When it finishes it returns each answer it took on its recommendation with its question'
+  'It stops mid-work instead and returns the question unanswered' 'only when no option is favoured'
+  'when only the human can act, such as to log in, when the choice stays the human'"'"'s above'
+  'or when its skill or t-epic names the case as one for the human: a red baseline that `spec.md` does not record as this epic'"'"'s to fix, two unsuccessful repair attempts against the same failure, a dispute of a finding, or a reviewer that cannot proceed'
+  'when the choice stays the human'"'"'s above'
+  'when the answer would change `spec.md`, an ambiguous requirement included' 'when only the human can act, such as to log in'
+  'when its skill or t-epic names the case as one for the human' 'a red baseline'
+  'two unsuccessful repair attempts against the same failure' 'a dispute of a finding' 'a reviewer that cannot proceed')
+delegated_stops_ok() {
+  local phrase
+  for phrase in "${STOPS[@]}"; do grep -qF -- "$phrase" "$1" || return 1; done
+  ! grep -qF 'it stops and returns each question with its recommended answer' "$1"
+}
+sed 's/ a dispute of a finding,//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-dispute.flat"
+# The human's list repeats a red baseline and the repair limit, so the
+# delegated sentence's own copies are checked by dropping them there alone.
+sed 's/for the human: a red baseline that `spec.md` does not record as this epic.s to fix, two/for the human: two/' \
+  "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-delegated-baseline.flat"
+sed 's/to fix, two unsuccessful repair attempts against the same failure, a dispute/to fix, a dispute/' \
+  "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-delegated-repairs.flat"
+sed 's/so it differs only/it stops and returns each question with its recommended answer, so it differs only/' \
+  "$PROSE/EPIC-CONTRACT.md" >"$TMP/returns-all.flat"
+if delegated_stops_ok "$PROSE/EPIC-CONTRACT.md" && ! delegated_stops_ok "$TMP/no-dispute.flat" &&
+  ! delegated_stops_ok "$TMP/returns-all.flat" && ! delegated_stops_ok "$TMP/no-delegated-baseline.flat" &&
+  ! delegated_stops_ok "$TMP/no-delegated-repairs.flat" &&
+  ! cmp -s "$PROSE/EPIC-CONTRACT.md" "$TMP/no-delegated-baseline.flat" &&
+  ! cmp -s "$PROSE/EPIC-CONTRACT.md" "$TMP/no-delegated-repairs.flat"; then
+  ok_test "a delegated phase proceeds on its recommendation and stops only at the listed cases"
+else
+  nok "the contract's delegated stops drifted, or the check missed a dropped stop"
+fi
+# t-code and t-epic agree with the contract: t-code's own stops are on its
+# list, and t-epic logs each answer a phase took, overrides it within the same
+# round, and still takes an answer that would change the spec to the human.
+missing=""
+for phrase in 'Take your own recommended answer elsewhere as the contract describes, and stop and return the question unanswered on a red baseline that `spec.md` does not record as this epic'"'"'s to fix, after two unsuccessful repair attempts against the same failure, on a requirement that proves ambiguous, and on each dispute' \
+  'run the baseline yourself while no change exists' \
+  'report any failure and agree with the human how to proceed, unless `spec.md` records that failure as this epic'"'"'s to fix'; do
+  grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
+done
+for phrase in 'When a subagent returns the questions it answered on its own recommendation, log each answer it took as a `Decision:` line by recommendation' \
+  'when you would have answered one differently, resume that subagent with your answer, saying whose it is, within the same round, but an answer that would change `spec.md` still goes to the human' \
+  'When a subagent stops with a question unanswered, take your recommended answer to each'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -qF 'human decisions and answers taken on a recommendation, a phase'"'"'s own or t-epic'"'"'s' "$PROSE/EPIC-CONTRACT.md" ||
+  missing="$missing [contract: handovers keep a phase's own decisions apart]"
+grep -qF 'After approval the subagents take their own recommendations and report each answer they took' "$TMP/prose/README.md" ||
+  missing="$missing [README: subagents' recommendations]"
+for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md; do
+  for phrase in 'answers the subagents'"'"' questions on its own' 'which takes that answer or asks the human'; do
+    grep -qF -- "$phrase" "$file" && missing="$missing [stale ${file#"$TMP/prose/"}: $phrase]"
+  done
 done
 if [[ -z "$missing" ]]; then
-  ok_test "a full review walks the change through in a real browser and fails closed"
+  ok_test "t-code and t-epic agree with the contract on when a delegated phase stops"
 else
-  nok "the reviewer's walk-through drifted:$missing"
+  nok "the delegated stops disagree:$missing"
+fi
+
+# t-epic notifies the human at every stop and once the epic has shipped,
+# through whatever notification the harness has, naming none.
+missing=""
+grep -qF 'Each time you stop for the human, at every `Stop:` line, and once the epic has shipped, also notify them through the harness'"'"'s notification when it has one' \
+  "$E" || missing="$missing [t-epic: notify]"
+for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
+  grep -qiE 'osascript|notify-send|terminal-notifier|growl|ntfy|pushover' "$file" && missing="$missing [${file#"$BUNDLE/"} names a notifier]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "t-epic notifies the human at every stop and on shipping, naming no notifier"
+else
+  nok "t-epic's notification drifted:$missing"
+fi
+
+# No code round for minors alone: triage fixes a small, local minor only in a
+# round a blocker or major already forces, defers every minor when only
+# minors are open, and the report lists each deferred finding.
+missing=""
+for phrase in 'fix every blocker and major and, only in a round they already force, a minor whose fix is small and local; defer every other minor, all of them when only minors are open' \
+  'triage what the check reports (step 4), which repairs again only when a blocker or major is open' \
+  'each deferred finding with its finding line'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -qF 'with only minors left, it defers them all and ships, and its report lists each one' "$TMP/prose/README.md" ||
+  missing="$missing [README: minors alone]"
+for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE"/t-*/SKILL.md; do
+  for phrase in 'major, and a minor whose fix is small and local; defer other minors' 'and each small, local minor; defer the other minors' \
+    'and repair again.'; do
+    grep -qF -- "$phrase" "$file" && missing="$missing [stale ${file#"$TMP/prose/"}: $phrase]"
+  done
+done
+if [[ -z "$missing" ]]; then
+  ok_test "triage spends no code round on minors alone and reports every deferral"
+else
+  nok "triage of minors drifted:$missing"
+fi
+
+# The spec carries a short code map of facts about the existing code; the
+# coder starts from it but checks it, and the reviewer reads it as part of
+# spec.md, which it may read anyway.
+missing=""
+for phrase in 'Add a short section headed `## Code map` with pointers to the existing code the change will meet, its entry points and existing patterns, each as `file:line` with one line on what is there' \
+  'facts about existing code only, never a design or a proposed change, and a handful of pointers, not a tour'; do
+  grep -qF -- "$phrase" "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: $phrase]"
+done
+grep -qF 'Start from the pointers in `spec.md`'"'"'s code map when it has one, but check each against the code, since it may be stale' "$T" ||
+  missing="$missing [t-code: code map]"
+grep -F '| `spec.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'a code map of `file:line` pointers to the existing code the change meets' ||
+  missing="$missing [contract: spec.md row]"
+grep -qF 'Read `spec.md`.' "$R" || missing="$missing [t-review reads spec.md]"
+grep -qF 'notes in a short code map where the change meets the existing code' "$TMP/prose/README.md" ||
+  missing="$missing [README: code map]"
+if [[ -z "$missing" ]]; then
+  ok_test "the spec carries a code map of existing code that the coder checks"
+else
+  nok "the spec's code map drifted:$missing"
+fi
+
+# code_lines_v file: every line inside the file's fenced code blocks.
+code_lines_v() { awk '/^[[:space:]]*```/ { inside = !inside; next } inside { print }' "$1"; }
+# has_all file phrase...: the flat file holds every phrase. The checks below
+# pass the real file and catch a copy with one phrase changed or dropped.
+has_all() { local file="$1" phrase; shift; for phrase in "$@"; do grep -qF -- "$phrase" "$file" || return 1; done; }
+
+# Every phase takes its recommended answer where one option is favoured, run by
+# hand or under t-epic, lists those answers for the human to overrule, and asks
+# only when no option is favoured, only the human can act, or the choice stays
+# the human's. What stays the human's is one list, in the contract alone.
+# Pass case: the contract. Stop cases: a copy that drops squash consent, one
+# that drops the spent code rounds, and a skill that restates the list.
+HUMAN=('Where a phase would ask the human to choose and one option is favoured, run by hand or under t-epic, it takes its recommended answer'
+  'lists those answers when it presents its handover, so the human can overrule any of them'
+  'It asks the human only when no option is favoured, when only the human can act, such as to log in, or when the choice stays the human'"'"'s'
+  'These stay the human'"'"'s and are never taken on a recommendation:'
+  'a decision the human has already made, which no recommendation overrides: the spec, a choice agreed in `architecture.md` and a recorded human decision each change only by the human'
+  'approving the spec under t-epic, and any change to a spec after it is approved or handed over, an ambiguous requirement found later included'
+  'the full verification command when the project does not name exactly one, since it defines green'
+  'a red baseline, and two unsuccessful repair attempts against the same failure'
+  'every acceptance this contract reserves for the human: accepting, deferring or rejecting a blocker or major, an unmet requirement, an open decision or an unreviewed change'
+  'what follows once t-epic'"'"'s two code rounds are spent'
+  't-ship'"'"'s stops (untracked files, unrelated commits, squash consent, a stale or missing review, Git refusing)'
+  'a reviewer that is not independent, a moved change key, a void review round, a change in the main checkout'"'"'s state, `spec.md` differing from the approved copy, and a title collision'
+  'put your proposed answer first marked as recommended when you lean one way')
+human_list_ok() { has_all "$1" "${HUMAN[@]}"; }
+sed 's/ squash consent,//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-squash.flat"
+sed 's/ what follows once t-epic'"'"'s two code rounds are spent;//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-rounds.flat"
+restated=""
+for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE"/t-*/SKILL.md; do
+  grep -qF 'never taken on a recommendation' "$file" && restated="$restated ${file#"$TMP/prose/"}"
+done
+if human_list_ok "$PROSE/EPIC-CONTRACT.md" && ! human_list_ok "$TMP/no-squash.flat" && ! human_list_ok "$TMP/no-rounds.flat" &&
+  [[ -z "$restated" ]]; then
+  ok_test "every phase takes its favoured choice, and what stays the human's is one list in the contract"
+else
+  nok "the rule for questions or the human's list drifted, or a skill restates it:$restated"
+fi
+# The list's cases keep their wording in the skills that own them: t-ship's
+# stops, t-code's red baseline, repair limit and disputes, t-spec's
+# verification command, and the reviewer's independence. Stop case: no skill
+# still asks every open question or resolves missing requirements with the
+# human.
+missing=""
+for phrase in 'stop and ask the human to stage, move or ignore them' 'ask to squash and, with consent' \
+  'stop if a commit holds unrelated work' 'if Git refuses, report why and stop'; do
+  grep -qF -- "$phrase" "$PROSE/t-ship/SKILL.md" || missing="$missing [t-ship: $phrase]"
+done
+for phrase in 'report any failure and agree with the human how to proceed' \
+  'After two unsuccessful repair attempts against the same failure, report the evidence and diagnosis for the human to decide' \
+  'discuss each dispute with the human'; do
+  grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
+done
+grep -qF 'full verification command, agree it with the human and record it in `spec.md`' "$PROSE/t-spec/SKILL.md" ||
+  missing="$missing [t-spec: verification command]"
+grep -qF 'Otherwise stop without writing `review.md` and ask the human to open one' "$R" || missing="$missing [t-review: independence]"
+grep -qF 'when the choice is one the contract keeps for the human' "$E" || missing="$missing [t-epic: the human's list]"
+for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md; do
+  for phrase in 'Resolve missing requirements with the human' 'Ask them every open question' \
+    'asks you every open question' 'Ask about unresolved requirements' 'ask before copying ignored local settings'; do
+    grep -qF -- "$phrase" "$file" && missing="$missing [stale ${file#"$TMP/prose/"}: $phrase]"
+  done
+done
+if [[ -z "$missing" ]]; then
+  ok_test "the human's cases keep their wording, and nothing still asks every open question"
+else
+  nok "a human case or the old rule for questions drifted:$missing"
+fi
+
+# t-spec takes its recommended answers as assumptions numbered apart from the
+# requirements, at the top of spec.md, asks only what has no favoured option
+# or stays the human's, and points the human at them; a changed one becomes
+# their decision.
+missing=""
+for phrase in 'take your recommended answer to each and write it at the top of `spec.md` in a short list of assumptions, numbered `A1`, `A2` and so on apart from the requirements, each one line giving the question and the answer taken' \
+  'Ask only the questions with no favoured option, those the contract keeps for the human, and whatever the human'"'"'s request marks as theirs to settle' \
+  'pointing them at the assumptions to strike or change; rewrite an assumption the human changes as their decision' \
+  'Choose a filesystem title on your recommendation when the request does not make one clear, and list it with the assumptions'; do
+  grep -qF -- "$phrase" "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: $phrase]"
+done
+grep -F '| `spec.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'the assumptions taken on its recommendation first, numbered `A1`, `A2` apart from the requirements' ||
+  missing="$missing [contract: spec.md row]"
+grep -qF 'numbered assumptions for you to strike or change' "$TMP/prose/README.md" || missing="$missing [README: assumptions]"
+if [[ -z "$missing" ]]; then
+  ok_test "t-spec writes its recommended answers as assumptions for the human to strike"
+else
+  nok "t-spec's assumptions drifted:$missing"
+fi
+
+# The spec carries the live checks, L1 and on, with their environment, and a
+# check is safe to run where it runs or it is not a live check: it may look,
+# and act only where the action reaches no other person and no external
+# system, undoing what it changes; anything else, an unsure action included,
+# is left out and listed Not checked live for the human to approve.
+# live_rules_ok checks t-spec. Pass case: t-spec. Stop cases: a copy that
+# lets a check send a notification, and one that guesses about an unsure
+# action instead of leaving it out.
+L="$PROSE/t-spec/SKILL.md"
+LIVE_RULES=('Add a section headed `## Live checks` for whoever runs them after deploy with nothing but that section, drafted like the assumptions and approved with the spec; after approval they change only as the spec does'
+  'Open it with the contract'"'"'s `Live environment:` line, staging when the project has one and otherwise production'
+  'when neither they nor the request says, ask the human, since only they know'
+  'Give each check as the contract'"'"'s `L<k>:` line followed by its steps as a user performs them'
+  'in the user'"'"'s terms for someone who has seen neither the code nor this conversation'
+  'When nothing in the change shows in a UI, the section is the contract'"'"'s `Live checks: none`'
+  'A live check may look: load pages, search, read what is shown'
+  'It may act only when the action reaches nothing outside the app, no other person and no external system: no notification, message or email, no payment, no webhook, no third-party workflow'
+  'Read the code the action runs through to see what it triggers'
+  'The check'"'"'s own last steps undo what it changes inside the app when a straightforward undo exists, and it names any data it leaves behind; in production it uses only the account and data it names'
+  'Leave out every other action, and any action you cannot tell reaches no one outside the app, rather than guess, and say so'
+  'list each requirement left out as the contract'"'"'s `Not checked live:` line, so the human approves the omission with the spec')
+live_rules_ok() { has_all "$1" "${LIVE_RULES[@]}"; }
+sed 's/ no notification, message or email,//' "$L" >"$TMP/notifies.flat"
+sed 's/, and any action you cannot tell reaches no one outside the app, rather than guess,//' "$L" >"$TMP/guesses.flat"
+if live_rules_ok "$L" && ! live_rules_ok "$TMP/notifies.flat" && ! live_rules_ok "$TMP/guesses.flat" &&
+  ! cmp -s "$L" "$TMP/notifies.flat" && ! cmp -s "$L" "$TMP/guesses.flat"; then
+  ok_test "a live check only looks or acts inside the app, and an unsure action is left out"
+else
+  nok "t-spec's live check rules drifted, or the check missed a notifying or guessed action"
+fi
+
+# The live status: a requirement passes review as live only when a live check
+# in the spec names it, no Not checked live: line lists it, and the code
+# implements it; otherwise it is unmet or unproven as before.
+# live_status_ok checks t-review and the contract. Pass case: both. Stop cases:
+# copies that drop the Not checked live exclusion, or the reading of the code.
+LIVE_STATUS=('Write `live`, citing the check, only for a requirement whose behavior shows only in the deployed app, that a live check in `spec.md` names and no `Not checked live:` line lists, and only after reading the code and finding the behavior implemented'
+  'major: a real defect on a plausible path, required behavior that no test proves and no live check names, or behavior a test could show that no test proves, even when a live check names it'
+  'code that does not implement it is `unmet`, and a requirement a test proves is `met` even when a check names it'
+  'A requirement listed `Not checked live:` is `met` only on a test, with the external system faked as the project'"'"'s tests do, and otherwise `unproven`')
+live_status_ok() { has_all "$1" "${LIVE_STATUS[@]}"; }
+sed 's/ and no `Not checked live:` line lists, and only/, and only/' "$R" >"$TMP/live-listed.flat"
+sed 's/, and only after reading the code and finding the behavior implemented//' "$R" >"$TMP/live-unread.flat"
+# A testable behavior a check names, passed as live with no test: the old major definition.
+sed 's/, or behavior a test could show that no test proves, even when a live check names it;/;/' "$R" >"$TMP/live-untested.flat"
+missing=""
+for phrase in '`live` cites the live check `L<k>` that names the requirement in `spec.md` and is written only for a requirement whose behavior shows only in the deployed app, that the code implements and that no `Not checked live:` line lists; behavior a test could show is owed a test even when a check names it' \
+  'it needs no finding and no acceptance, and the behavior is not proven until that check passes after deploy' \
+  'Code that does not implement the behavior is `unmet`' 'one no test proves and no check names is `unproven`'; do
+  grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
+done
+grep -qF 'each `live` line citing a live check in `spec.md` that names that requirement, which no `Not checked live:` line lists. Otherwise the round is void' \
+  "$E" || missing="$missing [t-epic: live lines in the round check]"
+grep -qF 'each `live` line that cites no live check in `spec.md` naming its requirement, or whose requirement a `Not checked live:` line lists, which counts as unmet too' \
+  "$PROSE/t-ship/SKILL.md" || missing="$missing [t-ship: live lines]"
+grep -qF 'the live checks still to run, with the requirements marked `live` not proven until they pass' "$PROSE/t-ship/SKILL.md" ||
+  missing="$missing [t-ship: report]"
+if live_status_ok "$R" && ! live_status_ok "$TMP/live-listed.flat" && ! live_status_ok "$TMP/live-unread.flat" &&
+  ! live_status_ok "$TMP/live-untested.flat" && ! cmp -s "$R" "$TMP/live-untested.flat" &&
+  ! cmp -s "$R" "$TMP/live-listed.flat" && ! cmp -s "$R" "$TMP/live-unread.flat" && [[ -z "$missing" ]]; then
+  ok_test "live is written only for a requirement a live check names and the code implements, and every gate reads it"
+else
+  nok "the live status drifted, or the check missed a loosened copy:$missing"
+fi
+
+# t-live pushes only on the human's word, main alone with one plain push to
+# the remote the human's own push would use, after showing what it sends, and
+# confirms the upstream holds the commit; it runs checks only as the human
+# approved them, takes a deploy as confirmed only on proof, and hands its
+# runner the rules verbatim: only the written steps, a step that does more
+# stops the check as not run, a failed undo stops the run, and nothing unrun
+# is a pass. live_runner_ok checks t-live. Pass case: t-live. Stop cases: the
+# loosened copies below.
+V="$PROSE/t-live/SKILL.md"
+RUNNER=('Run only on the human'"'"'s invocation, which authorizes pushing main and running the live checks the human approved, nothing more: no other skill pushes, and this one never forces'
+  'Without both, the epic has not landed: say so and stop.'
+  'The spec'"'"'s `Approved for t-epic` line is the human'"'"'s approval of its checks only when the archive also holds `spec.approved.md` and `cmp` finds it identical to the archived `spec.md`. Otherwise, with no line, no approved copy or the two differing, show the human the `Live environment:` line and every check, and run them only on their explicit approval, recorded as the `Approved:` line below in their words; without it, still push, and record every check `not run`'
+  'When `git -C <main> config branch.main.pushRemote` or `git -C <main> config remote.pushDefault` names a remote other than `<remote>`, the human'"'"'s own push would go elsewhere: report it and stop'
+  'show the human what the push will send, `git -C <main> log --oneline <that hash>..main`, or all of main when it held nothing; this is showing, not a stop'
+  'which sends main alone, no tags and no submodules, never with `--force`, `--force-with-lease`, `--mirror`, `--delete` or a `+` refspec'
+  'When Git refuses, report why and stop; never retry in a forcing form'
+  'After the push, confirm `git -C <main> merge-base --is-ancestor <commit> <hash>` with the hash `ls-remote` now prints, or report and stop'
+  'A deploy is confirmed only on positive proof that the environment runs the pushed commit'
+  'When the project offers no such proof, follow the `Live environment:` line for how to tell the deploy has finished, record it as unconfirmed, run the checks, and say in the report that a pass does not prove the pushed commit'
+  'A timeout, a failed deploy or a state you cannot read at all is not deployed: record every check as `not run` and stop'
+  'hand them to a fresh one whose brief holds the environment, the account and data the spec names, each check'"'"'s steps and expected result, and the runner rules below, verbatim. It returns each check'"'"'s result, and any question for the human, to you, and you ask the human'
+  'Without subagents, run them yourself under the same rules'
+  'Runner rules: - Never read the code or the builders'"'"' handovers, and never edit anything'
+  '- Perform only the steps written, as written: do not explore and take no action a check does not describe. In production, use only the account and data the spec names'
+  '- When a step turns out to do more than the check says, such as a confirmation that it will notify someone, charge something or start an external process, do not go on with that check: record it `not run` with what you saw'
+  '- When a check'"'"'s undo fails, stop running checks: record that check `fail` and the rest `not run`, and report at once what was left behind and where'
+  '- When only the human can act, say to log in, return the question instead of acting'
+  'A check is `pass` only when every written step ran, its undo included, and the result seen is the one it states; one that was not run, or was stopped, is `not run`, never `pass`'
+  'never revert, push again, redeploy or start a fix on your own')
+live_runner_ok() { has_all "$1" "${RUNNER[@]}"; }
+# Stop cases: the runner may explore; a step that does more no longer stops
+# the check; the subagent's brief leaves the runner rules out; checks run
+# without asking when the spec has no approval line; a landed check that no
+# longer stops; and a push that may follow tags.
+sed 's/: do not explore and take no action a check does not describe//' "$V" >"$TMP/explores.flat"
+sed 's/When a step turns out to do more than the check says/When a step turns out slow/' "$V" >"$TMP/does-more.flat"
+sed 's/ each check.s steps and expected result, and the runner rules below, verbatim\./ and each check'"'"'s steps and expected result./' "$V" >"$TMP/no-rules.flat"
+sed 's/, and run them only on their explicit approval, recorded as the `Approved:` line below in their words; without it, still push, and record every check `not run`/, and run them/' "$V" >"$TMP/unapproved.flat"
+sed 's/ Without both, the epic has not landed: say so and stop\.//' "$V" >"$TMP/unlanded.flat"
+sed 's/ only when the archive also holds `spec.approved.md` and `cmp` finds it identical to the archived `spec.md`//' "$V" >"$TMP/no-cmp.flat"
+sed 's/, no tags and no submodules,/,/' "$V" >"$TMP/tags.flat"
+LOOSENED="explores does-more no-rules unapproved unlanded tags no-cmp"
+missing=""
+for file in "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md; do
+  [[ "$file" == "$V" ]] && continue
+  grep -qE 'git (-C [^ ]+ )?push' "$file" && missing="$missing [${file#"$PROSE/"} pushes]"
+done
+grep -qE -- '--force|--mirror|--delete|\+refs' <<<"$(code_lines_v "$BUNDLE/t-live/SKILL.md")" && missing="$missing [t-live forces]"
+for phrase in 'pushing main, which only t-live does, on the human'"'"'s invocation' \
+  'every live check, which runs only as the human approved it, with the spec under t-epic while its approved copy still matches and otherwise on t-live'"'"'s explicit ask: no recommendation, the spec phase'"'"'s or the runner'"'"'s, lets a check take a step it does not describe or an action that reaches another person or an external system' \
+  'Everything remains local, with no PR or issue, except that t-live pushes main to its upstream on the human'"'"'s invocation'; do
+  grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
+done
+grep -qF 'run t-live here only when the human says to push, never on your own recommendation' "$E" || missing="$missing [t-epic: t-live]"
+grep -qF 'Never push, publish or deploy' "$PROSE/t-ship/SKILL.md" || missing="$missing [t-ship: never push]"
+for copy in $LOOSENED; do
+  if live_runner_ok "$TMP/$copy.flat" || cmp -s "$V" "$TMP/$copy.flat"; then missing="$missing [loosened copy $copy passed]"; fi
+done
+grep -qF -- '--no-follow-tags --recurse-submodules=no' <<<"$(code_lines_v "$BUNDLE/t-live/SKILL.md")" ||
+  missing="$missing [t-live push sends more than main]"
+if live_runner_ok "$V" && [[ -z "$missing" ]]; then
+  ok_test "only t-live pushes, never forced, and its runner takes only the written steps"
+else
+  nok "t-live's push or runner rules drifted, or the check missed a loosened copy:$missing"
+fi
+
+# Findings are judged against the spec's statement of real use. t-spec drafts
+# it; a finding needs a real path; a case real use excludes or no caller
+# reaches is an Excluded: line, not a finding; likelihood discounts only
+# recoverable harm, so lost data is never minor; a wrong statement is a major
+# against the spec. review_rules_ok checks t-review for these. Pass case:
+# t-review. Stop cases: a copy with the old minor definition, and one without
+# the refusal of a finding that has no path.
+REVIEW_RULES=('minor: a defect on an unlikely but reachable path whose harm is contained and recoverable'
+  'Likelihood discounts only recoverable harm: lost data, a security hole or corrupted stored state on any reachable path is never minor'
+  'Follow each finding line with the triggering condition and its path: a sequence that a user, or any current caller or entry point in the code, can actually perform, citing `file:line` of the caller that reaches the defect today'
+  'A trigger with no such path is not a finding'
+  'An unmet or unproven requirement and a finding against the spec cite their own evidence instead'
+  'A case whose trigger the spec'"'"'s statement of real use excludes, or that no current caller or entry point reaches, gets no severity and is not a finding: record it as the contract'"'"'s `Excluded:` line, so every case you considered and dropped is on record'
+  'List those you met while reviewing; do not go looking for more'
+  'report a major finding against the spec, citing the statement and the `file:line`; fixing it changes the spec, so it reaches the human'
+  'Review a spec written before the statement of real use existed as before: nothing is excluded, and a finding needs no path')
+review_rules_ok() {
+  has_all "$1" "${REVIEW_RULES[@]}" && ! grep -qF 'minor: a contained defect on an unlikely path' "$1" &&
+    ! grep -qF 'a caller the spec names' "$1"
+}
+sed 's/minor: a defect on an unlikely but reachable path whose harm is contained and recoverable\. Likelihood discounts only recoverable harm: lost data, a security hole or corrupted stored state on any reachable path is never minor\./minor: a contained defect on an unlikely path./' \
+  "$R" >"$TMP/old-minor.flat"
+sed 's/ A trigger with no such path is not a finding\.//' "$R" >"$TMP/no-path.flat"
+# The old path rule: only callers the spec names count, and a case dropped for
+# want of a path was not recorded.
+sed 's/or any current caller or entry point in the code, can actually perform,/or a caller the spec names, can actually perform from a real entry point,/' \
+  "$R" >"$TMP/named-caller.flat"
+sed 's/ line, so every case you considered and dropped is on record\./ line./' "$R" >"$TMP/silent-drop.flat"
+if review_rules_ok "$R" && ! review_rules_ok "$TMP/old-minor.flat" && ! review_rules_ok "$TMP/no-path.flat" &&
+  ! review_rules_ok "$TMP/named-caller.flat" && ! review_rules_ok "$TMP/silent-drop.flat" &&
+  ! cmp -s "$R" "$TMP/named-caller.flat" && ! cmp -s "$R" "$TMP/silent-drop.flat"; then
+  ok_test "a finding needs a real path, lost data is never minor, and real use excludes without rating"
+else
+  nok "the reviewer's real-use rules drifted, or the check missed the old minor or a missing path refusal"
+fi
+missing=""
+for phrase in 'Add a short section headed `## Real use` stating who uses the feature and at what scale, where its inputs come from and which are trusted, whether anything runs concurrently, and what stored data must not be lost' \
+  'taking what they do not state as assumptions; the human approves it with the spec' \
+  'Where the project'"'"'s own instructions already state this, point to them and add only what this change adds'; do
+  grep -qF -- "$phrase" "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: $phrase]"
+done
+for phrase in 'Do not build or test for a case the statement of real use in `spec.md` excludes; one you notice goes into the summary as a known limitation' \
+  'or the statement of real use when it excludes the finding'"'"'s trigger'; do
+  grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
+done
+for phrase in 'and the round'"'"'s `Excluded:` lines, which are not triaged and cost no round' \
+  'A finding against the spec'"'"'s statement of real use goes to the human too, since fixing it changes the spec' \
+  'every `Excluded:` line, the live checks still to run'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -F '| `spec.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'a statement of real use' || missing="$missing [contract: spec.md row]"
+grep -F '| `review.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'its `Excluded:` lines' || missing="$missing [contract: review.md row]"
+grep -qF 'has no severity and is not a finding. It is one line after the round'"'"'s finding lines, before a full review'"'"'s `Requirement` lines, and needs no acceptance' \
+  "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: Excluded line]"
+grep -qF 'is listed as excluded rather than rated, and t-epic shows you every one' "$TMP/prose/README.md" ||
+  missing="$missing [README: excluded]"
+if [[ -z "$missing" ]]; then
+  ok_test "the spec states real use, the coder builds to it, and t-epic shows every excluded case"
+else
+  nok "real use drifted:$missing"
+fi
+
+# An answer that settles behavior is also a numbered requirement, so a full
+# review owes it a Requirement line; t-epic shows the Excluded: lines before
+# shipping even when nothing is triaged; a red baseline the human made this
+# epic's to fix is recorded in the spec and is no stop; a baseline whose
+# fingerprint moved gets no Baseline: line. Stop case: no file still makes code
+# the evidence for behavior with a walk-through of none.
+missing=""
+grep -qF 'An answer that settles behavior is also written into the numbered requirements, so the review owes it a `Requirement` line; its assumption line then only records that it was taken on your recommendation and cites that requirement, as `requirement <n>`' \
+  "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: behavior is a requirement]"
+grep -F '| `spec.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'an answer that settles behavior also written as a numbered requirement' ||
+  missing="$missing [contract: spec.md row]"
+for phrase in 'every other open finding is carried, show the human the round'"'"'s `Excluded:` lines and go to step 6; otherwise triage' \
+  'and their decision goes into `spec.md` before approval'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -qF 'A baseline run whose fingerprint moved is not green and gets none' "$PROSE/EPIC-CONTRACT.md" ||
+  missing="$missing [contract: moved baseline]"
+for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md; do
+  grep -qF 'tests and code are the evidence' "$file" && missing="$missing [stale ${file#"$TMP/prose/"}: code as evidence]"
+done
+if [[ -z "$missing" ]]; then
+  ok_test "assumed behavior is a requirement, Excluded: lines are shown before shipping, and baselines fail closed"
+else
+  nok "the review follow-ups drifted:$missing"
 fi
 
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do

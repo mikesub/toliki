@@ -1,6 +1,6 @@
 # Shared local epic contract
 
-All six skills follow this contract. Each skill directory carries a copy, so
+All seven skills follow this contract. Each skill directory carries a copy, so
 read it from the invoked skill's own directory. Never copy skills or this
 contract into target projects.
 
@@ -10,28 +10,71 @@ Perform the invoked skill only; a phase never invokes another. Run by hand,
 each phase discusses its result and stops, and the human chooses what follows.
 Only t-epic sequences phases: one interactive session that talks to the human,
 delegates coding and review to subagents, and stops for the human at the gates
-it defines. Use decisions already agreed in the conversation.
-Resolve missing requirements with the human, and record decisions in the owning
-document before handing over. Do not invent requirements or expand into rare
-edge cases without the user's agreement. Project instructions still apply.
+it defines. Use decisions already agreed in the conversation, and record each
+decision in the owning document before handing over. Do not invent
+requirements or expand into rare edge cases without the user's agreement.
+Project instructions still apply.
+
+Where a phase would ask the human to choose and one option is favoured, run by
+hand or under t-epic, it takes its recommended answer, records it in its
+handover as taken on its recommendation, continues, and lists those answers
+when it presents its handover, so the human can overrule any of them. It asks
+the human only when no option is favoured, when only the human can act, such
+as to log in, or when the choice stays the human's.
+
+These stay the human's and are never taken on a recommendation:
+
+- a decision the human has already made, which no recommendation overrides:
+  the spec, a choice agreed in `architecture.md` and a recorded human decision
+  each change only by the human;
+- approving the spec under t-epic, and any change to a spec after it is
+  approved or handed over, an ambiguous requirement found later included;
+- the full verification command when the project does not name exactly one,
+  since it defines green;
+- a red baseline, and two unsuccessful repair attempts against the same
+  failure;
+- every acceptance this contract reserves for the human: accepting, deferring
+  or rejecting a blocker or major, an unmet requirement, an open decision or
+  an unreviewed change, while t-epic's deferral of a minor on its triage
+  proposal stays as below;
+- what follows once t-epic's two code rounds are spent;
+- pushing main, which only t-live does, on the human's invocation;
+- every live check, which runs only as the human approved it, with the spec
+  under t-epic while its approved copy still matches and otherwise on t-live's
+  explicit ask: no recommendation, the spec phase's or the runner's, lets a
+  check take a step it does not describe or an action that reaches another
+  person or an external system;
+- every stop that reports a refusal or a broken invariant rather than a
+  choice: t-ship's stops (untracked files, unrelated commits, squash consent,
+  a stale or missing review, Git refusing), a reviewer that is not
+  independent, a moved change key, a void review round, a change in the main
+  checkout's state, `spec.md` differing from the approved copy, and a title
+  collision.
 
 Ask the human one question at a time and wait for the answer before the next,
 since an answer can settle or change later questions. When the harness offers a
 tool that asks the user a question with selectable answers, ask through it
 rather than in prose: give the context needed to decide, put your proposed
-answer first marked as recommended, add the realistic alternatives, and leave
-room for an answer in the human's own words. Without such a tool, ask the same
-way in plain text. Questions are for decisions the human owns, not for routine
-permission or for presenting a handover to discuss.
+answer first marked as recommended when you lean one way, add the realistic
+alternatives, and leave room for an answer in the human's own words. Without
+such a tool, ask the same way in plain text. Questions are for decisions the
+human owns, not for routine permission or for presenting a handover to discuss.
 
 A phase is delegated only when its brief says it is delegated by t-epic, which
-runs it as a subagent. A delegated phase cannot reach the human. Where its
-skill says to ask or discuss, it stops and returns each question with its
-recommended answer to t-epic, which takes that answer or asks the human, as
-t-epic describes, logs it and resumes the phase with it; the phase records the
-answer in its own handover. It returns only its status, change key,
-verification result and questions, since the details belong in its handover,
-and it never messages another agent.
+runs it as a subagent. A delegated phase cannot reach the human, so it differs
+only in that what it would ask the human goes back to t-epic. When it finishes
+it returns each answer it took on its recommendation with its question. It stops
+mid-work instead and returns the question unanswered, with its recommendation
+when it has one, only when no option is favoured, when the answer would change
+`spec.md`, an ambiguous requirement included, when only the human can act, such
+as to log in, when the choice stays the human's above, or when its skill or
+t-epic names the case as one for the human: a red baseline that `spec.md` does
+not record as this epic's to fix, two unsuccessful repair attempts against the
+same failure, a dispute of a finding, or a reviewer that cannot proceed. t-epic
+answers that question or asks the human, as t-epic describes, logs it and
+resumes the phase with it; the phase records the answer in its own handover. It
+returns only its status, change key, verification result and questions, since
+the details belong in its handover, and it never messages another agent.
 
 Each skill acts directly in the current agent session or subagent, whichever
 harness runs it. Outside t-epic, subagents are optional when the user
@@ -149,19 +192,21 @@ cd <worktree> && <command> > <worktree>/.epics/<title>/verification.log 2>&1
 
 | File | Owner and purpose |
 | --- | --- |
-| `spec.md` | spec: numbered requirements, the `Walk-through:` line, clarifications, accepted scope and deferrals; under t-epic, the human's approval, with the approved copy in `spec.approved.md` |
+| `spec.md` | spec: the assumptions taken on its recommendation first, numbered `A1`, `A2` apart from the requirements, an answer that settles behavior also written as a numbered requirement, numbered requirements, the live checks `L1`, `L2` with their environment and the requirements not checked live, a statement of real use, a code map of `file:line` pointers to the existing code the change meets, clarifications, accepted scope and deferrals; under t-epic, the human's approval, with the approved copy in `spec.approved.md` |
 | `architecture.md` | architect: optional design, files or modules, contracts, open decisions |
-| `code.md` | code: a `## Summary` of the design as built first, then implementation, `Verified:` lines, each repair's change or dispute, outstanding work |
-| `verification.log` | code and ship: the output of the latest full verification run, which each run replaces |
-| `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines, and a full review's `Requirement` lines last |
+| `code.md` | code: a `## Summary` of the design as built first, then implementation, the test, live check or `file:line` that shows each numbered requirement, `Verified:` lines, each repair's change or dispute, outstanding work |
+| `verification.log` | code and ship: the output of the latest full verification run, t-epic's baseline included, which each run replaces |
+| `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines, its `Excluded:` lines, and a full review's `Requirement` lines last |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
 | `ship.md` | ship: `Accepted:` lines, including those t-epic writes at triage, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
-| `epic-log.md` | t-epic: an append-only log of its decisions, guard values, triages, code rounds and stops |
+| `epic-log.md` | t-epic: an append-only log of its decisions, guard values, baseline, triages, code rounds and stops |
+| `live.md` | live: in the archive `<main>/.epics/<title>/releases/<commit>/`, the push, the deploy and each live check's result |
 
 Every handover distinguishes completed work from proposals, open questions,
-human decisions and decisions t-epic took on its recommendation. Update the
-owning document as discussion resolves it. Other skills may read allowed inputs
-but must not silently rewrite another role's conclusions.
+human decisions and answers taken on a recommendation, a phase's own or
+t-epic's. Update the owning document as discussion resolves it. Other
+skills may read allowed inputs but must not silently rewrite another role's
+conclusions.
 If design or implementation exposes a requirements change, discuss it and have
 the human return to spec or explicitly authorize the spec update.
 Review may read only `spec.md`, its own earlier rounds and its saved diffs from
@@ -170,12 +215,18 @@ the handover directory, never the architecture or coding narratives.
 ## Recorded lines
 
 Gates read these lines, so write each record as one line in exactly its form.
-Spec records in `spec.md` how the change can be seen working as the first line,
-or the second when there is nothing to exercise in a UI:
+Spec records in `spec.md` the checks to run after deploy against a live
+environment, each opening with its first line below, where `<numbers>` lists the
+requirements it proves, followed by its steps and the result one can see; the
+second line when nothing in the change shows in a UI; with any check, the
+environment as the third line; and each requirement left out of the live checks
+as the fourth:
 
 ```text
-Walk-through: <how to start the app and where to look>
-Walk-through: none
+L<k>: requirements <numbers>
+Live checks: none
+Live environment: <staging | production>; <where it is>; <how to tell a deploy has finished>
+Not checked live: requirement <n>; <what the action would trigger>
 ```
 
 Code writes a `Verified:` line in `code.md` after every full verification run
@@ -184,6 +235,16 @@ fingerprint moved is not green and gets none:
 
 ```text
 Verified: exit <status>; change <fingerprint> spec <spec-hash>; command <command>
+```
+
+Under t-epic, the baseline t-epic runs before the first change is recorded in
+`epic-log.md` as this line, with `<commit>` from `git -C <worktree> merge-base
+main HEAD`; a delegated coder reads the last one to decide whether it may skip
+its own baseline. A baseline run whose fingerprint moved is not green and gets
+none:
+
+```text
+Baseline: exit <status>; base <commit>; command <command>
 ```
 
 Each round in `review.md` opens with these lines, the `From:` line only in a
@@ -198,12 +259,31 @@ Change key: change <fingerprint> spec <spec-hash>
 <ID> <blocker | major | minor> <open | resolved | carried>: <file:line> <claim in one line>
 ```
 
-A full review ends with one line per numbered requirement in `spec.md`, one
-marked withdrawn aside; checks do not repeat them. `unmet` always has a blocker
-finding and `unproven` a major one:
+A case the round met and dropped, because the spec's statement of real use
+excludes its trigger or no current caller or entry point reaches it, has no
+severity and is not a finding. It is one line after the round's finding lines,
+before a full review's `Requirement` lines, and needs no acceptance:
 
 ```text
-Requirement <n>: <met | unmet | unproven>; <the test, file:line or walk-through that shows it, or the finding ID>
+Excluded: <trigger> -> <consequence>; <the real-use statement that excludes it, or "no caller reaches it">
+```
+
+A full review ends with one line per numbered requirement in `spec.md`, one
+marked withdrawn aside; checks do not repeat them. `unmet` always has a blocker
+finding and `unproven` a major one. Required behavior is `met` only on a test;
+code cited as `file:line` alone makes `met` only a requirement that describes no
+runtime behavior, a constraint such as adding no dependency. `live` cites the
+live check `L<k>` that names the requirement in `spec.md` and is written only
+for a requirement whose behavior shows only in the deployed app, that the code
+implements and that no `Not checked live:` line lists; behavior a test could
+show is owed a test even when a check names it; it needs no finding and no
+acceptance, and the behavior is not proven until that check passes after deploy.
+Code that does not implement the behavior is `unmet`, a requirement a test
+proves is `met` even when a check names it, and one no test proves and no check
+names is `unproven`:
+
+```text
+Requirement <n>: <met | unmet | unproven | live>; <the test or file:line that shows it, the finding ID, or the live check>
 ```
 
 Each acceptance is a line in `ship.md`:
@@ -217,7 +297,8 @@ Accepted: <finding ID, unmet requirement, open decision, or unreviewed change>; 
 Only ship commits, rebases, fast-forwards main, or removes the workspace. Until
 then preserve the existing branch and changes; never stash, discard or clean to
 make a check pass. The only reset is ship's `reset --soft` squash. Everything
-remains local: no push, PR, or issue.
+remains local, with no PR or issue, except that t-live pushes main to its
+upstream on the human's invocation.
 
 A review is current only when the last round in `review.md` has the current
 change key on its `Change key:` line and is a full review, or is a check whose

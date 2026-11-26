@@ -19,7 +19,17 @@ set -euo pipefail
 # them, and t-epic's main checkout guard is one hash that sees both a second
 # edit and a new untracked file. A full review accounts for every numbered
 # requirement in one line each, and t-epic's round check and ship's step 1
-# catch a requirement it left out.
+# catch a requirement it left out. A delegated coder skips its own baseline
+# only on t-epic's green Baseline: line for the current base and command, an
+# install at spec time must leave an empty change empty and an existing
+# change's key unmoved, and triage spends a code round only on an open blocker
+# or major, deferring minors alone. An Excluded: line is no finding and needs
+# no acceptance, and behavior a spec takes as an assumption is also a numbered
+# requirement a full review must cover. A baseline whose fingerprint moved is
+# not logged. A Requirement line marked live passes only on a live check the
+# spec has that names its requirement, and t-live's one plain push lands on a
+# bare test remote, is refused when it would not fast-forward, stops without an
+# upstream, and its Check lines never record an unrun check as pass.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -930,7 +940,7 @@ fi
 # and no forced removal or rollback happens when Git refuses.
 S="$PROSE/t-ship/SKILL.md"
 missing=""
-for phrase in 'Never publish or deploy, and do not launch reviewers or coders' \
+for phrase in 'Never push, publish or deploy, and do not launch reviewers or coders' \
   'the epic has landed: go to step 5' \
   'Check that `review.md` holds a current review of the current change key, as the contract defines one, and handle a missing or stale review as the contract requires' \
   'lists untracked files, stop and ask the human to stage, move or ignore them' \
@@ -1126,7 +1136,7 @@ fi
 # Recorded lines: each record a gate reads is a literal line in a code block of
 # the file that owns it, the contract for what several phases write or read,
 # t-ship and t-epic for their own, and no other file restates it there. A record
-# with two forms, such as the walk-through, is those two lines and no other.
+# with two forms is those two lines and no other.
 drift=""
 owns() { # owner under $BUNDLE, its literal line or lines, which share a prefix
   local owner="$1" prefix="${2%%:*}:" want file
@@ -1145,8 +1155,17 @@ owns EPIC-CONTRACT.md 'From: change <fingerprint> spec <spec-hash>'
 owns EPIC-CONTRACT.md 'Base: <commit>'
 owns EPIC-CONTRACT.md 'Change key: change <fingerprint> spec <spec-hash>'
 owns EPIC-CONTRACT.md '<ID> <blocker | major | minor> <open | resolved | carried>: <file:line> <claim in one line>'
-owns EPIC-CONTRACT.md 'Requirement <n>: <met | unmet | unproven>; <the test, file:line or walk-through that shows it, or the finding ID>'
-owns EPIC-CONTRACT.md 'Walk-through: <how to start the app and where to look>' 'Walk-through: none'
+owns EPIC-CONTRACT.md 'Requirement <n>: <met | unmet | unproven | live>; <the test or file:line that shows it, the finding ID, or the live check>'
+owns EPIC-CONTRACT.md 'L<k>: requirements <numbers>'
+owns EPIC-CONTRACT.md 'Live checks: none'
+owns EPIC-CONTRACT.md 'Live environment: <staging | production>; <where it is>; <how to tell a deploy has finished>'
+owns EPIC-CONTRACT.md 'Not checked live: requirement <n>; <what the action would trigger>'
+owns t-live/SKILL.md 'Pushed: <commit> to <remote>/<branch>'
+owns t-live/SKILL.md 'Deployed: confirmed; <how it was confirmed>' 'Deployed: unconfirmed; <what it waited for>'
+owns t-live/SKILL.md 'Approved: <the checks approved>; <the human'"'"'s words>'
+owns t-live/SKILL.md 'Check L<k>: <pass | fail | not run>; <what was seen>'
+owns EPIC-CONTRACT.md 'Baseline: exit <status>; base <commit>; command <command>'
+owns EPIC-CONTRACT.md 'Excluded: <trigger> -> <consequence>; <the real-use statement that excludes it, or "no caller reaches it">'
 owns t-ship/SKILL.md 'Commit: <commit>'
 owns t-ship/SKILL.md 'Left uncopied: <path>; <the command that recreates it, or its match in <main>>'
 owns t-epic/SKILL.md 'Decision: <what was asked> -> <the answer>; by <the human | recommendation>'
@@ -1166,8 +1185,8 @@ fi
 missing=""
 for phrase in '`code.md` must open with its `## Summary`, and its last `Verified:` line must show `exit 0` and the change key you compute' \
   'confirm from its round lines its mode, a check'"'"'s `From:` key, a `Change key:` equal to the one you computed before launching it' \
-  'and in a full review a `Requirement` line for every numbered requirement in `spec.md`. Otherwise the round is void' \
-  'and the `Walk-through:` line. Ask the human to approve the spec and wait' \
+  'and in a full review a `Requirement` line for every numbered requirement in `spec.md`, each `live` line citing a live check in `spec.md` that names that requirement, which no `Not checked live:` line lists. Otherwise the round is void' \
+  'and the live checks with their environment. Ask the human to approve the spec and wait' \
   'write each deferral as an `Accepted:` line by t-epic'"'"'s proposal'; do
   grep -qF -- "$phrase" "$PROSE/t-epic/SKILL.md" || missing="$missing [t-epic: $phrase]"
 done
@@ -1185,7 +1204,7 @@ for phrase in 'Gates read these lines, so write each record as one line in exact
   '`From:` line holds the previous round'"'"'s change key with the same spec hash' \
   'Record every acceptance in `ship.md` as an `Accepted:` line with the change key it covers, for a finding that of the last round' \
   'An acceptance never applies to another key' \
-  'Spec records in `spec.md` how the change can be seen working as the first line, or the second when there is nothing to exercise in a UI' \
+  'Spec records in `spec.md` the checks to run after deploy against a live environment, each opening with its first line below' \
   'A full review ends with one line per numbered requirement in `spec.md`, one marked withdrawn aside; checks do not repeat them' \
   '`unmet` always has a blocker finding and `unproven` a major one'; do
   grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
@@ -1196,8 +1215,8 @@ grep -qF 'Follow each finding line with the triggering condition' "$PROSE/t-revi
   missing="$missing [t-review: finding line]"
 grep -qF 'End a full review with the contract'"'"'s `Requirement` line for each numbered requirement' "$PROSE/t-review/SKILL.md" ||
   missing="$missing [t-review: Requirement lines]"
-grep -qF 'record it as the contract'"'"'s `Walk-through:` line' "$PROSE/t-spec/SKILL.md" ||
-  missing="$missing [t-spec: Walk-through line]"
+grep -qF 'Give each check as the contract'"'"'s `L<k>:` line' "$PROSE/t-spec/SKILL.md" ||
+  missing="$missing [t-spec: live check line]"
 if [[ -z "$missing" ]]; then
   ok_test "each gate names the recorded line it reads"
 else
@@ -1311,7 +1330,7 @@ fi
 # lines cite the requirements' words, neither fails nor needs them.
 REQUIREMENT="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Requirement ' || true)"
 requirement() { # n, status, evidence
-  fill "$REQUIREMENT" n="$1" "met | unmet | unproven=$2" "the test, file:line or walk-through that shows it, or the finding ID=$3"
+  fill "$REQUIREMENT" n="$1" "met | unmet | unproven | live=$2" "the test or file:line that shows it, the finding ID, or the live check=$3"
 }
 numbered() { grep -E '^[0-9]+\. ' "$1" | grep -vi withdrawn | sed -E 's/^([0-9]+)\..*/\1/' || true; }
 last_full() { # review.md: the last round whose mode is full review
@@ -1398,6 +1417,458 @@ if [[ "$before_acceptance" == '4 ' && -z "$(unaccepted_requirements "$reqs/spec.
   ok_test "ship takes a requirement the full review left out for unmet until it is accepted"
 else
   nok "ship's step 1 missed a requirement the full review left out (before: $before_acceptance)"
+fi
+
+# Baseline: t-epic logs its spec-time baseline as the contract's Baseline: line,
+# and a delegated coder skips its own baseline only when the last such line is
+# green for the current base and the full verification command. Pass cases: a
+# matching green line, also after an earlier red one. Stop cases: no line, a
+# red last line after a green one, another command, and a base that moved when
+# the epic was rebased onto a newer main.
+BASELINE="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Baseline: ' || true)"
+skips_baseline() { # epic-log.md, worktree, full verification command
+  local last want
+  last="$(grep "^${BASELINE%%<*}" "$1" 2>/dev/null | tail -n 1 || true)"
+  want="$(fill "$BASELINE" status=0 commit="$(git -C "$2" merge-base main HEAD)" command="$3")"
+  [[ -n "$BASELINE" && -n "$last" && "$last" == "$want" ]]
+}
+repo="$(new_epic baseline)"
+log="$repo/.epics/demo/epic-log.md"
+base="$(git -C "$repo" merge-base main HEAD)"
+skip=""
+skips_baseline "$log" "$repo" 'npm run verify' && skip="$skip no-line"
+fill "$BASELINE" status=1 commit="$base" command='npm run verify' >>"$log"
+skips_baseline "$log" "$repo" 'npm run verify' && skip="$skip red"
+fill "$BASELINE" status=0 commit="$base" command='npm run verify' >>"$log"
+skips_baseline "$log" "$repo" 'npm run verify' || skip="$skip green"
+skips_baseline "$log" "$repo" 'npm test' && skip="$skip other-command"
+fill "$BASELINE" status=2 commit="$base" command='npm run verify' >>"$log"
+skips_baseline "$log" "$repo" 'npm run verify' && skip="$skip red-after-green"
+fill "$BASELINE" status=0 commit="$base" command='npm run verify' >>"$log"
+skips_baseline "$log" "$repo" 'npm run verify' || skip="$skip green-after-red"
+git -C "$repo" checkout -q main
+printf 'main moves\n' >"$repo/other.txt"
+git -C "$repo" add other.txt
+git -C "$repo" commit -qm 'main moves'
+git -C "$repo" checkout -q epic/demo
+git -C "$repo" rebase -q --no-autostash main
+[[ "$(git -C "$repo" merge-base main HEAD)" != "$base" ]] || skip="$skip base-unmoved"
+skips_baseline "$log" "$repo" 'npm run verify' && skip="$skip moved-base"
+if [[ -z "$skip" ]]; then
+  ok_test "a delegated coder skips its baseline only on a green last Baseline: line for its base and command"
+else
+  nok "the baseline skip misjudged:$skip"
+fi
+
+# t-epic's spec-time install, baseline and app start must leave a change that
+# was empty still empty. Pass case: an install that writes only ignored files.
+# Stop case: one that rewrites a tracked lockfile, which t-epic shows the human.
+repo="$(new_epic install)"
+git -C "$repo" checkout -q main
+printf '{}\n' >"$repo/package-lock.json"
+git -C "$repo" add package-lock.json
+git -C "$repo" commit -qm lockfile
+git -C "$repo" checkout -q epic/demo
+git -C "$repo" rebase -q --no-autostash main
+printf '/node_modules/\n' >>"$repo/$(git -C "$repo" rev-parse --git-path info/exclude)"
+empty_before="$(fingerprint "$repo")"
+mkdir -p "$repo/node_modules/dep"
+printf 'installed\n' >"$repo/node_modules/dep/index.js"
+empty_after="$(fingerprint "$repo")"
+printf '{"lockfileVersion": 3}\n' >"$repo/package-lock.json"
+if [[ "$empty_before" == "$EMPTY" && "$empty_after" == "$EMPTY" && "$(fingerprint "$repo")" != "$EMPTY" ]]; then
+  ok_test "an install into ignored files keeps an empty change empty, and a rewritten lockfile does not"
+else
+  nok "the spec-time empty-change check misjudged an install"
+fi
+
+# Triage: only an open or carried blocker or major without an acceptance
+# forces a code round, and a small, local minor is fixed only in such a round.
+# Pass case: a round with a major forces one. Stop cases: minors alone, and a
+# carried major the human accepted, force none; t-epic defers every minor on
+# its proposal, and ship then finds nothing unaccepted.
+forced() { # review.md, ship.md: the blockers and majors that force a code round
+  local id
+  for id in $(last_round "$1" | awk '$2 ~ /^(blocker|major)$/ && $3 ~ /^(open|carried):$/ { print $1 }'); do
+    sed -n "s/^${ACCEPTED%%<*}\([^;]*\);.*/\1/p" "$2" | grep -qxF "$id" || printf '%s ' "$id"
+  done
+}
+triage="$TMP/triage"
+mkdir -p "$triage"
+{
+  round 1 'full review' - base1 "$K1"
+  finding R1 major open
+  finding R2 minor open
+  finding R3 major open
+} >"$triage/review.md"
+: >"$triage/ship.md"
+forced_first="$(forced "$triage/review.md" "$triage/ship.md")"
+fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R3' fingerprint=1111111111111111111111111111111111111111 \
+  spec-hash="$spec" "the human | t-epic's proposal=the human" "their words, or the reason=leave it" >"$triage/ship.md"
+{
+  round 2 'repair check' "$K1" base1 "$K2"
+  finding R1 major resolved
+  finding R2 minor resolved
+  finding R3 major carried
+  finding R4 minor open
+} >>"$triage/review.md"
+forced_second="$(forced "$triage/review.md" "$triage/ship.md")"
+before_deferral="$(unaccepted "$triage/review.md" "$triage/ship.md")"
+fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R4' fingerprint=2222222222222222222222222222222222222222 \
+  spec-hash="$spec" "the human | t-epic's proposal=t-epic's proposal" "their words, or the reason=minor alone" >>"$triage/ship.md"
+if [[ "$forced_first" == 'R1 R3 ' && -z "$forced_second" && "$before_deferral" == 'R4 ' &&
+  -z "$(unaccepted "$triage/review.md" "$triage/ship.md")" ]]; then
+  ok_test "only an open blocker or major forces a code round, and minors alone are deferred on t-epic's proposal"
+else
+  nok "triage misjudged a code round (first: $forced_first; second: $forced_second; before deferral: $before_deferral)"
+fi
+
+# With a change already present, t-epic runs no baseline at spec time, and the
+# install and the app start must leave the change key where it was. Pass case:
+# an install into ignored files. Stop case: one that rewrites a tracked file.
+repo="$(new_epic install-change)"
+printf '/node_modules/\n' >>"$repo/$(git -C "$repo" rev-parse --git-path info/exclude)"
+printf 'two\n' >"$repo/app.txt"
+spec_hash="$(git -C "$repo" hash-object .epics/demo/spec.md)"
+change_key() { printf 'change %s spec %s\n' "$(fingerprint "$1")" "$(git -C "$1" hash-object .epics/demo/spec.md)"; }
+key_before="$(change_key "$repo")"
+mkdir -p "$repo/node_modules/dep"
+printf 'installed\n' >"$repo/node_modules/dep/index.js"
+key_after="$(change_key "$repo")"
+printf 'formatted\n' >"$repo/app.txt"
+if [[ "$key_before" != "change $EMPTY spec $spec_hash" && "$key_after" == "$key_before" &&
+  "$(change_key "$repo")" != "$key_before" ]]; then
+  ok_test "an install into ignored files keeps an existing change key, and one that rewrites a tracked file moves it"
+else
+  nok "the spec-time change key check misjudged an install with a change present"
+fi
+
+# An Excluded: line records a case real use rules out; it has no severity, so
+# ship's step 1 and t-epic's triage never read it as a finding. Pass case: a
+# round whose only open item is an Excluded: line needs no acceptance and
+# forces no round. Stop case: an open major beside it still needs both.
+EXCLUDED="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Excluded: ' || true)"
+excl="$TMP/excluded"
+mkdir -p "$excl"
+excluded_line="$(fill "$EXCLUDED" trigger='two admins save at once' consequence='the last save wins' \
+  'the real-use statement that excludes it, or "no caller reaches it"=one admin per workspace')"
+{
+  round 1 'full review' - base1 "$K1"
+  printf '%s\n' "$excluded_line"
+} >"$excl/review.md"
+cp "$excl/review.md" "$excl/major.md"
+{
+  round 2 'repair check' "$K1" base1 "$K2"
+  finding R1 major open
+  printf '%s\n' "$excluded_line"
+} >>"$excl/major.md"
+: >"$excl/ship.md"
+if [[ -n "$EXCLUDED" && "$excluded_line" == 'Excluded: two admins save at once -> the last save wins; one admin per workspace' &&
+  -z "$(unaccepted "$excl/review.md" "$excl/ship.md")" && -z "$(forced "$excl/review.md" "$excl/ship.md")" &&
+  "$(unaccepted "$excl/major.md" "$excl/ship.md")" == 'R1 ' && "$(forced "$excl/major.md" "$excl/ship.md")" == 'R1 ' ]]; then
+  ok_test "an Excluded: line needs no acceptance and forces no round, while a major beside it does"
+else
+  nok "an Excluded: line was read as a finding, or a major beside it was missed"
+fi
+
+# A spec's assumptions are numbered A1, A2 apart from the requirements, and an
+# answer that settles behavior is also a numbered requirement its assumption
+# cites, so a full review owes it a Requirement line. Pass case: the limit
+# taken as A2 is requirement 3, cited, and a full review that covers 1 to 3
+# passes. Stop cases: a full review without a line for 3 is void, and an
+# assumption citing a requirement the spec does not number is caught.
+uncited() { # spec.md: requirement numbers its assumptions cite that it does not number
+  local n
+  for n in $(sed -n 's/^A[0-9][0-9]*\. .*requirement \([0-9][0-9]*\).*/\1/p' "$1"); do
+    numbered "$1" | grep -qx "$n" || printf '%s ' "$n"
+  done
+}
+printf '# Saved searches\n\nA1. Title? -> saved-searches\nA2. Limit per user? -> 50; requirement 3\n\n1. A search can be saved.\n2. A saved search can be deleted.\n3. A user keeps at most 50 saved searches.\n' >"$reqs/assumed.md"
+printf '# Saved searches\n\nA1. Title? -> saved-searches\nA2. Limit per user? -> 50; requirement 3\n\n1. A search can be saved.\n2. A saved search can be deleted.\n' >"$reqs/assumed-only.md"
+{
+  round 1 'full review' - base1 "$K1"
+  requirement 1 met 'tests/save.test.js:12'
+  requirement 2 met 'tests/delete.test.js:4'
+  requirement 3 met 'tests/limit.test.js:9'
+} >"$reqs/assumed-review.md"
+{
+  round 1 'full review' - base1 "$K1"
+  requirement 1 met 'tests/save.test.js:12'
+  requirement 2 met 'tests/delete.test.js:4'
+} >"$reqs/assumed-short.md"
+if [[ "$(numbered "$reqs/assumed.md" | tr '\n' ' ')" == '1 2 3 ' && -z "$(uncited "$reqs/assumed.md")" ]] &&
+  full_round_ok "$reqs/assumed-review.md" "$reqs/assumed.md" "$K1"; then
+  ok_test "behavior taken as an assumption is a cited numbered requirement, and a full review that covers it passes"
+else
+  nok "an assumption's behavior was not a covered requirement (numbered: $(numbered "$reqs/assumed.md" | tr '\n' ' '))"
+fi
+if ! full_round_ok "$reqs/assumed-short.md" "$reqs/assumed.md" "$K1" && [[ "$(uncited "$reqs/assumed-only.md")" == '3 ' ]]; then
+  ok_test "a full review without the assumed behavior's line is void, and an assumption citing no numbered requirement is caught"
+else
+  nok "assumed behavior escaped the requirement lines (uncited: $(uncited "$reqs/assumed-only.md"))"
+fi
+
+# A baseline run whose fingerprint moved is not green and gets no Baseline:
+# line, so a delegated coder's skip fails closed. Pass case: a run that leaves
+# the tree alone is logged and lets the coder skip. Stop case: a run that exits
+# 0 but rewrites a tracked file is not logged, so the coder runs its own.
+log_baseline() { # worktree, epic-log.md, command: appends the line only when the fingerprint held
+  local before after status=0
+  before="$(fingerprint "$1")"
+  (cd "$1" && sh -c "$3") >/dev/null 2>&1 || status=$?
+  after="$(fingerprint "$1")"
+  if [[ "$after" == "$before" ]]; then
+    fill "$BASELINE" status="$status" commit="$(git -C "$1" merge-base main HEAD)" command="$3" >>"$2"
+  fi
+}
+repo="$(new_epic baseline-held)"
+log_baseline "$repo" "$repo/.epics/demo/epic-log.md" 'true'
+held=no
+skips_baseline "$repo/.epics/demo/epic-log.md" "$repo" 'true' && held=yes
+repo="$(new_epic baseline-moved)"
+log_baseline "$repo" "$repo/.epics/demo/epic-log.md" 'printf formatted >app.txt'
+moved=no
+skips_baseline "$repo/.epics/demo/epic-log.md" "$repo" 'printf formatted >app.txt' && moved=yes
+if [[ "$held" == yes && "$moved" == no && ! -s "$repo/.epics/demo/epic-log.md" ]]; then
+  ok_test "a baseline whose fingerprint held is logged and skipped, and one that moved it gets no Baseline: line"
+else
+  nok "the Baseline: line misjudged a moved fingerprint (held: $held, moved: $moved)"
+fi
+
+# The live status: a Requirement line marked live passes t-epic's round check
+# and ship's step 1 only when it cites a live check in spec.md whose L<k>: line
+# names that requirement and no Not checked live: line lists it; anything else
+# voids the round and counts as unmet at ship. Pass case: requirement 2 live on
+# L1, which names it. Stop cases: live on a check that names another
+# requirement, on a check the spec does not have, and on a requirement listed
+# Not checked live.
+LIVE_CHECK="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'L<k>: ' || true)"
+NOT_LIVE="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Not checked live: ' || true)"
+live_ok() { # spec.md, review.md: every live line of the last full review is backed by the spec
+  local full line n k names
+  full="$(last_full "$2")"
+  while IFS= read -r line; do
+    n="${line#"${REQUIREMENT%%<n>*}"}"; n="${n%%:*}"
+    k="${line##*; }"
+    names="$(sed -n "s/^$k: requirements //p" "$1" | head -n 1)"
+    [[ -n "$names" ]] || return 1
+    printf '%s\n' "$names" | tr ',' '\n' | tr -d ' ' | grep -qx "$n" || return 1
+    grep -q "^${NOT_LIVE%%<n>*}$n;" "$1" && return 1
+  done < <(grep "^${REQUIREMENT%%<n>*}[0-9]*: live; " <<<"$full" || true)
+  return 0
+}
+live_spec="$TMP/live"
+mkdir -p "$live_spec"
+{
+  printf '# Saved searches\n\n1. A search can be saved.\n2. Saved searches are listed.\n3. Sharing a search emails the recipient.\n\n'
+  fill "$LIVE_CHECK" k=1 numbers=2
+  printf 'Open /searches, save "shoes", see it listed; delete it again.\n'
+  fill "$NOT_LIVE" n=3 'what the action would trigger=sends an email'
+} >"$live_spec/spec.md"
+live_round() { # requirement 2 line, requirement 3 line
+  round 1 'full review' - base1 "$K1"
+  requirement 1 met 'tests/save.test.js:12'
+  printf '%s\n%s\n' "$1" "$2"
+}
+live_round "$(requirement 2 live L1)" "$(requirement 3 met 'tests/share.test.js:5')" >"$live_spec/pass.md"
+live_round "$(requirement 2 live L1)" "$(requirement 3 live L1)" >"$live_spec/listed.md"
+live_round "$(requirement 2 live L2)" "$(requirement 3 met 'tests/share.test.js:5')" >"$live_spec/no-check.md"
+{
+  printf '# Saved searches\n\n1. A search can be saved.\n2. Saved searches are listed.\n3. Sharing a search emails the recipient.\n\n'
+  fill "$LIVE_CHECK" k=1 numbers=1
+} >"$live_spec/other.md"
+if [[ -n "$LIVE_CHECK" && -n "$NOT_LIVE" ]] && full_round_ok "$live_spec/pass.md" "$live_spec/spec.md" "$K1" &&
+  live_ok "$live_spec/spec.md" "$live_spec/pass.md"; then
+  ok_test "a live line on a check that names its requirement passes the round check and ship"
+else
+  nok "a live line backed by the spec was refused"
+fi
+if ! live_ok "$live_spec/spec.md" "$live_spec/listed.md" && ! live_ok "$live_spec/spec.md" "$live_spec/no-check.md" &&
+  ! live_ok "$live_spec/other.md" "$live_spec/pass.md"; then
+  ok_test "a live line on a Not checked live requirement, a missing check or another requirement's check is void"
+else
+  nok "a live line the spec does not back passed"
+fi
+# Stop case: an unmet requirement is never passed as live, since its line is
+# unmet with a blocker and ship still needs an acceptance for that blocker.
+{
+  round 1 'full review' - base1 "$K1"
+  finding R1 blocker open
+  requirement 1 met 'tests/save.test.js:12'
+  requirement 2 unmet R1
+  requirement 3 met 'tests/share.test.js:5'
+} >"$live_spec/unmet.md"
+: >"$live_spec/ship.md"
+if [[ "$(unaccepted "$live_spec/unmet.md" "$live_spec/ship.md")" == 'R1 ' ]] && live_ok "$live_spec/spec.md" "$live_spec/unmet.md"; then
+  ok_test "an unmet requirement a live check names still needs its blocker accepted"
+else
+  nok "an unmet requirement slipped through as live"
+fi
+
+# t-live's push: one plain push of main to its upstream, a bare repository in
+# a temp directory as the remote. Pass case: the push lands and the upstream
+# then holds the commit. Stop cases: a non-fast-forward push is refused and the
+# upstream keeps its commit, main without an upstream stops, and an epic whose
+# commit main does not contain has not landed.
+PUSH="$(code_lines "$BUNDLE/t-live/SKILL.md" 'git -C <main> push ' | head -n 1)"
+live_push() { # main checkout: push as t-live says, 0 only when the upstream then holds HEAD of main
+  local main="$1" remote merge commit cmd other
+  remote="$(git -C "$main" config branch.main.remote || true)"
+  merge="$(git -C "$main" config branch.main.merge || true)"
+  [[ -n "$remote" && -n "$merge" ]] || return 2
+  for other in "$(git -C "$main" config branch.main.pushRemote || true)" "$(git -C "$main" config remote.pushDefault || true)"; do
+    [[ -z "$other" || "$other" == "$remote" ]] || return 5
+  done
+  commit="$(git -C "$main" rev-parse main)"
+  cmd="${PUSH//<main>/\"$main\"}"; cmd="${cmd//<remote>/$remote}"; cmd="${cmd//<merge ref>/$merge}"
+  eval "$cmd" >/dev/null 2>&1 || return 3
+  hash="$(git -C "$main" ls-remote "$remote" "$merge" | cut -f1)"
+  git -C "$main" merge-base --is-ancestor "$commit" "$hash" 2>/dev/null || return 4
+}
+pushes="$TMP/push"
+mkdir -p "$pushes"
+git init -q --bare "$pushes/remote.git"
+git init -q "$pushes/main"
+printf 'one\n' >"$pushes/main/app.txt"
+git -C "$pushes/main" add app.txt
+git -C "$pushes/main" commit -qm base
+git -C "$pushes/main" remote add origin "$pushes/remote.git"
+git -C "$pushes/main" push -q origin main
+git -C "$pushes/main" branch -q --set-upstream-to=origin/main main
+printf 'two\n' >"$pushes/main/app.txt"
+git -C "$pushes/main" commit -qam epic
+landed="$(git -C "$pushes/main" rev-parse main)"
+rc=0; live_push "$pushes/main" || rc=$?
+if [[ "$PUSH" == 'git -C <main> push --no-follow-tags --recurse-submodules=no <remote> refs/heads/main:<merge ref>' && "$rc" == 0 &&
+  "$(git -C "$pushes/remote.git" rev-parse main)" == "$landed" ]]; then
+  ok_test "a plain push lands main and the upstream then holds the commit"
+else
+  nok "t-live's push failed or left the upstream without the commit (rc $rc)"
+fi
+# The push sends main alone: under push.followTags an annotated tag reachable
+# from main stays behind. Pass case: main lands, the tag does not. Stop case: a
+# push remote other than main's upstream stops before anything is sent.
+git -C "$pushes/main" tag -a -m 'release' v1
+git -C "$pushes/main" config push.followTags true
+printf 'tagged\n' >"$pushes/main/app.txt"
+git -C "$pushes/main" commit -qam tagged
+git -C "$pushes/main" tag -a -m 'release' v2
+rc=0; live_push "$pushes/main" || rc=$?
+if [[ "$rc" == 0 && -z "$(git -C "$pushes/remote.git" tag)" && "$(git -C "$pushes/remote.git" rev-parse main)" == "$(git -C "$pushes/main" rev-parse main)" ]]; then
+  ok_test "the push lands main and leaves its annotated tags behind under push.followTags"
+else
+  nok "the push sent a tag or missed main (rc $rc, tags: $(git -C "$pushes/remote.git" tag | tr '\n' ' '))"
+fi
+git -C "$pushes/main" config push.followTags false
+git init -q --bare "$pushes/elsewhere.git"
+git -C "$pushes/main" remote add elsewhere "$pushes/elsewhere.git"
+before_push="$(git -C "$pushes/remote.git" rev-parse main)"
+printf 'elsewhere\n' >"$pushes/main/app.txt"
+git -C "$pushes/main" commit -qam elsewhere
+stops=""
+for key in branch.main.pushRemote remote.pushDefault; do
+  git -C "$pushes/main" config "$key" elsewhere
+  rc=0; live_push "$pushes/main" || rc=$?
+  [[ "$rc" == 5 ]] || stops="$stops $key:$rc"
+  git -C "$pushes/main" config --unset "$key"
+done
+if [[ -z "$stops" && "$(git -C "$pushes/remote.git" rev-parse main)" == "$before_push" &&
+  -z "$(git -C "$pushes/elsewhere.git" for-each-ref)" ]]; then
+  ok_test "a push remote other than main's upstream stops before anything is sent"
+else
+  nok "a differing push remote did not stop:$stops"
+fi
+git -C "$pushes/main" push -q origin main
+
+# Someone else moves the upstream; local main diverges. The plain push must be refused.
+git clone -q "$pushes/remote.git" "$pushes/other"
+printf 'theirs\n' >"$pushes/other/other.txt"
+git -C "$pushes/other" add other.txt
+git -C "$pushes/other" -c user.name=o -c user.email=o@example.invalid commit -qm theirs
+git -C "$pushes/other" push -q origin main
+theirs="$(git -C "$pushes/remote.git" rev-parse main)"
+printf 'three\n' >"$pushes/main/app.txt"
+git -C "$pushes/main" commit -qam next
+rc=0; live_push "$pushes/main" || rc=$?
+if [[ "$rc" == 3 && "$(git -C "$pushes/remote.git" rev-parse main)" == "$theirs" && "$PUSH" != *--force* && "$PUSH" != *+* ]]; then
+  ok_test "a non-fast-forward push is refused and the upstream keeps the other commit"
+else
+  nok "a diverged push was not refused, or the upstream moved (rc $rc)"
+fi
+git -C "$pushes/main" branch -q --unset-upstream main
+rc=0; live_push "$pushes/main" || rc=$?
+if [[ "$rc" == 2 ]]; then
+  ok_test "main without an upstream stops before any push"
+else
+  nok "main without an upstream did not stop (rc $rc)"
+fi
+git -C "$pushes/main" checkout -qb epic/unlanded
+printf 'four\n' >"$pushes/main/app.txt"
+git -C "$pushes/main" commit -qam unlanded
+unlanded="$(git -C "$pushes/main" rev-parse HEAD)"
+git -C "$pushes/main" checkout -q main
+if ! git -C "$pushes/main" merge-base --is-ancestor "$unlanded" main && git -C "$pushes/main" merge-base --is-ancestor "$landed" main; then
+  ok_test "an epic whose commit main does not contain has not landed, and a landed one has"
+else
+  nok "the landed check misjudged an epic commit"
+fi
+
+# Check lines: one per live check, and pass only for a check that ran every
+# step, undo included, and saw what it states. Pass case: a run that did.
+# Stop cases: a check not run, one stopped because a step did more than it
+# says, and one whose undo failed are never pass.
+CHECK="$(code_line "$BUNDLE/t-live/SKILL.md" 'Check L<k>: ' || true)"
+check_line() { # k, ran every step (yes|no), saw the stated result (yes|no), undo held (yes|no), what was seen
+  local status
+  if [[ "$2" != yes ]]; then status='not run'
+  elif [[ "$3" == yes && "$4" == yes ]]; then status=pass
+  else status=fail; fi
+  fill "$CHECK" k="$1" 'pass | fail | not run'="$status" 'what was seen'="$5"
+}
+lines="$(check_line 1 yes yes yes 'saved and deleted'; check_line 2 no yes yes 'deploy not confirmed'
+  check_line 3 no no yes 'a dialog said it would email the team'; check_line 4 yes yes no 'the saved search stayed')"
+if [[ -n "$CHECK" && "$(printf '%s\n' "$lines" | grep -c ': pass; ')" == 1 &&
+  "$(printf '%s\n' "$lines" | sed -n 1p)" == 'Check L1: pass; saved and deleted' &&
+  "$(printf '%s\n' "$lines" | sed -n 2p)" == 'Check L2: not run; deploy not confirmed' &&
+  "$(printf '%s\n' "$lines" | sed -n 3p)" == 'Check L3: not run; a dialog said it would email the team' &&
+  "$(printf '%s\n' "$lines" | sed -n 4p)" == 'Check L4: fail; the saved search stayed' ]]; then
+  ok_test "only a check that ran every step and saw its result is pass; an unrun or stopped one is not run"
+else
+  nok "a Check line recorded an unrun or stopped check as pass"
+fi
+
+# The checks run only as the human approved them: under t-epic the spec's
+# approval line, but only while the archive's spec.approved.md is identical to
+# its spec.md, and otherwise t-live's Approved: line in live.md. Pass cases: an
+# approved spec whose approved copy matches, and a spec without the line plus
+# an Approved: line. Stop cases, each without an Approved: line: no approval
+# line, a spec.md that differs from its approved copy, and the line with no
+# approved copy.
+APPROVED="$(code_line "$BUNDLE/t-live/SKILL.md" 'Approved: ' || true)"
+may_run_checks() { # archive dir holding spec.md, maybe spec.approved.md and live.md
+  { grep -q '^Approved for t-epic on ' "$1/spec.md" && [[ -f "$1/spec.approved.md" ]] &&
+    cmp -s "$1/spec.approved.md" "$1/spec.md"; } || grep -q "^${APPROVED%%<*}" "$1/live.md" 2>/dev/null
+}
+appr="$TMP/approval"
+for dir in matching hand asked differs no-copy; do mkdir -p "$appr/$dir"; done
+printf '1. Saved searches are listed.\n\nApproved for t-epic on 2026-11-26\n' >"$appr/matching/spec.md"
+cp "$appr/matching/spec.md" "$appr/matching/spec.approved.md"
+printf '1. Saved searches are listed.\n' >"$appr/hand/spec.md"
+cp "$appr/hand/spec.md" "$appr/asked/spec.md"
+fill "$APPROVED" 'the checks approved=L1' "the human's words=run L1 on production" >"$appr/asked/live.md"
+cp "$appr/matching/spec.md" "$appr/differs/spec.approved.md"
+{ cat "$appr/matching/spec.md"; printf 'L2: requirements 1\nOpen /searches and share one.\n'; } >"$appr/differs/spec.md"
+cp "$appr/matching/spec.md" "$appr/no-copy/spec.md"
+grep -q 'Approved for t-epic on <date>' "$BUNDLE/t-epic/SKILL.md" || appr_fail=yes
+if [[ -n "$APPROVED" && -z "${appr_fail:-}" ]] && may_run_checks "$appr/matching" && may_run_checks "$appr/asked"; then
+  ok_test "live checks run on an approval line whose approved copy matches, or on the human's Approved: line"
+else
+  nok "an approved spec or the human's Approved: line was refused"
+fi
+if ! may_run_checks "$appr/hand" && ! may_run_checks "$appr/differs" && ! may_run_checks "$appr/no-copy"; then
+  ok_test "without an Approved: line, no check runs on a spec with no line, a changed spec, or no approved copy"
+else
+  nok "live checks ran on a spec the human did not approve as it stands"
 fi
 
 if [[ $FAIL -eq 0 ]]; then
