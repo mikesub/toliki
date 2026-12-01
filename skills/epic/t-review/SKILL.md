@@ -62,13 +62,16 @@ rounds keep for the same defect. Rate each finding:
   proves, even when a live check names it;
 - minor: a defect on an unlikely but reachable path whose harm is contained and
   recoverable. Likelihood discounts only recoverable harm: lost data, a security
-  hole or corrupted stored state on any reachable path is never minor.
+  hole or corrupted stored state on any reachable path is never minor. A test
+  the change adds that does not count as evidence is minor too, and its fix is
+  to remove it.
 
 Follow each finding line with the triggering condition and its path: a
 sequence that a user, or any current caller or entry point in the code, can
 actually perform, citing `file:line` of the caller that reaches the defect
 today. A trigger with no such path is not a finding. An unmet or unproven
-requirement and a finding against the spec cite their own evidence instead.
+requirement, a test that does not count and a finding against the spec cite
+their own evidence instead.
 Then give the consequence and a concrete fix or test that would expose it.
 
 A case whose trigger the spec's statement of real use excludes, or that no
@@ -86,10 +89,18 @@ explicitly. If there are no qualifying defects, say so; a failing test must
 still be disclosed. End a full review with the contract's `Requirement` line for
 each numbered requirement, citing its evidence; for a spec written before
 requirements were numbered, give one for each requirement you identify, citing
-its words in place of `<n>`. Required behavior is `met` only on a test; code at
-`file:line` alone makes `met` only a requirement that describes no runtime
-behavior. Write `live`, citing the check, only for a requirement whose behavior
-shows only in the deployed app, that a live check in `spec.md` names and no `Not
+its words in place of `<n>`. Judge each requirement's kind yourself, not from
+the coder's citation, and hold it to the evidence the contract gives that kind.
+Required behavior is `met` only on a test that counts, one that runs the code
+and fails when the behavior breaks; a requirement cited to a test that reads
+source text, or that repeats a constant, a string or a prompt's wording the
+spec does not ask to pin, has no test. Appearance, a fixed look, wording or
+layout, is `met` on a test that renders it or, with none, on code at
+`file:line`, and a removal on the diff; neither is `unproven` for want of a
+test. Code at `file:line` alone otherwise makes `met` only a requirement that
+describes no runtime behavior. Write `live`, citing the check, only for a
+requirement whose behavior shows only in the deployed app, or whose appearance
+no test renders, that a live check in `spec.md` names and no `Not
 checked live:` line lists, and only after reading the code and finding the
 behavior implemented; code that does not implement it is `unmet`, and a
 requirement a test proves is `met` even when a check names it. A requirement

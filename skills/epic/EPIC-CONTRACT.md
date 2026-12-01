@@ -270,11 +270,22 @@ Excluded: <trigger> -> <consequence>; <the real-use statement that excludes it, 
 
 A full review ends with one line per numbered requirement in `spec.md`, one
 marked withdrawn aside; checks do not repeat them. `unmet` always has a blocker
-finding and `unproven` a major one. Required behavior is `met` only on a test;
-code cited as `file:line` alone makes `met` only a requirement that describes no
-runtime behavior, a constraint such as adding no dependency. `live` cites the
+finding and `unproven` a major one. The evidence a requirement needs follows
+its kind, which the reviewer judges. Behavior is what the code does and when,
+anything shown or done only under a condition included. Required behavior is
+`met` only on a test that counts: one that runs the code and fails when the
+behavior breaks. A test that reads source text, or that repeats a constant, a
+string or a prompt's wording, counts for nothing and is not written, unless the
+spec asks for that value to be pinned. Appearance, a fixed look, wording or
+layout, is `met` on a test that renders it where the project's tests render,
+and otherwise on the code cited as `file:line`. A removal is `met` on the diff
+that removes the thing, cited as the `file:line` it left, and is owed no test
+that it stays gone. Code cited as `file:line` alone otherwise makes `met` only
+a requirement that describes no runtime behavior, a constraint such as adding
+no dependency. `live` cites the
 live check `L<k>` that names the requirement in `spec.md` and is written only
-for a requirement whose behavior shows only in the deployed app, that the code
+for a requirement whose behavior shows only in the deployed app, or whose
+appearance no test renders, that the code
 implements and that no `Not checked live:` line lists; behavior a test could
 show is owed a test even when a check names it; it needs no finding and no
 acceptance, and the behavior is not proven until that check passes after deploy.

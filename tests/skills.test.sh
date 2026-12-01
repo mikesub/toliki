@@ -11,7 +11,9 @@ set -euo pipefail
 # answers findings by fixing or disputing them. t-epic has no architecture
 # phase, t-code settles a wide change's approach before implementing, the spec
 # numbers its requirements for good. The coder meets the reviewer's bar before its final run, and required
-# behavior is met only on a test; t-epic settles the baseline while the human
+# behavior is met only on a test that runs the code, while appearance and
+# removal are owed no test and a test that reads source text counts for
+# nothing; t-epic settles the baseline while the human
 # is there; a delegated phase takes its own recommendations and
 # stops only at the cases the contract lists; t-epic notifies at each stop,
 # spends no code round on minors alone, and the spec carries a code map. Every
@@ -464,13 +466,14 @@ else
   nok "the order check misjudged its sample"
 fi
 
-# The coder meets the reviewer's bar before its final full verification: a
-# test wherever a test can show the behavior, a live check named only for a
+# The coder meets the reviewer's bar before its final full verification: the
+# evidence the contract gives each requirement's kind, a live check named only for a
 # requirement one names, its own change re-read, and code.md naming the
 # evidence per requirement. Required behavior is met only on a test, in the
 # contract and t-review alike; code alone shows only a constraint.
 missing=""
-for phrase in 'show every numbered requirement in `spec.md` by a test wherever a test can show its behavior, faking an external system as the project'"'"'s tests do' \
+for phrase in 'show every numbered requirement in `spec.md` by the evidence the contract gives its kind' \
+  'Show behavior by a test that runs the code and fails when the behavior breaks, faking an external system as the project'"'"'s tests do' \
   'name a live check only for a requirement one in `spec.md` names whose behavior shows only in the deployed app, and code at `file:line` only for one that describes no runtime behavior' \
   'the reviewer rates required behavior that no test proves and no live check names as a major' \
   're-read your own change, `git -C <worktree> diff <base>`, against the numbered requirements' \
@@ -482,16 +485,61 @@ before_in "$T" 'show every numbered requirement' 'Then run the full verification
 grep -F '| `code.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'the test, live check or `file:line` that shows each numbered requirement' ||
   missing="$missing [contract: code.md row]"
 met='Required behavior is `met` only on a test'
-grep -qF -- "$met; code cited as \`file:line\` alone makes \`met\` only a requirement that describes no runtime behavior" \
-  "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: met]"
-grep -qF -- "$met; code at \`file:line\` alone makes \`met\` only a requirement that describes no runtime behavior" "$R" ||
+has_phrases() { local file="$1" phrase; shift; for phrase in "$@"; do grep -qF -- "$phrase" "$file" || return 1; done; }
+has_phrases "$PROSE/EPIC-CONTRACT.md" "$met that counts: one that runs the code and fails when the behavior breaks" \
+  'Code cited as `file:line` alone otherwise makes `met` only a requirement that describes no runtime behavior' ||
+  missing="$missing [contract: met]"
+has_phrases "$R" "$met that counts, one that runs the code and fails when the behavior breaks" \
+  'Code at `file:line` alone otherwise makes `met` only a requirement that describes no runtime behavior' ||
   missing="$missing [t-review: met]"
-grep -qF 'shows each requirement by a test, stages the change' "$TMP/prose/README.md" ||
+grep -qF 'shows each required behavior by a test that runs the code (never one that only reads source text), stages the change' "$TMP/prose/README.md" ||
   missing="$missing [README: t-code]"
 if [[ -z "$missing" ]]; then
   ok_test "the coder meets the reviewer's bar before its final run, and met needs a test"
 else
   nok "the coder's bar or the met rule drifted:$missing"
+fi
+
+# Evidence follows the requirement's kind, so no requirement is pushed into a
+# test that proves nothing: a test counts only when it runs the code, one that
+# reads source text or repeats a literal counts for nothing and is not written
+# unless the spec asks for the value pinned, appearance and removal are owed no
+# test, and the reviewer judges the kind and reports such a test as a minor.
+# Pass case: the contract, t-code and t-review. Stop cases: a contract that
+# lets a source-reading test count, a t-code with the old "a test wherever a
+# test can show" bar, a t-review that rates appearance or removal unproven for
+# want of a test, and one that lets the coder's citation set the kind.
+KIND_CONTRACT=('The evidence a requirement needs follows its kind, which the reviewer judges'
+  'Behavior is what the code does and when, anything shown or done only under a condition included'
+  'A test that reads source text, or that repeats a constant, a string or a prompt'"'"'s wording, counts for nothing and is not written, unless the spec asks for that value to be pinned'
+  'Appearance, a fixed look, wording or layout, is `met` on a test that renders it where the project'"'"'s tests render, and otherwise on the code cited as `file:line`'
+  'A removal is `met` on the diff that removes the thing, cited as the `file:line` it left, and is owed no test that it stays gone')
+KIND_CODE=('Show appearance, a fixed look, wording or layout, by a test that renders it where the project'"'"'s tests render, and otherwise by the live check that names it or the code at `file:line`'
+  'show a removal by the diff, citing the `file:line` it left, with no test that it stays gone'
+  'Never write a test that reads source text, or that repeats a constant, a string or a prompt'"'"'s wording, unless the spec asks for that value to be pinned: it counts for nothing, and the reviewer reports it')
+KIND_REVIEW=('Judge each requirement'"'"'s kind yourself, not from the coder'"'"'s citation, and hold it to the evidence the contract gives that kind'
+  'a requirement cited to a test that reads source text, or that repeats a constant, a string or a prompt'"'"'s wording the spec does not ask to pin, has no test'
+  'Appearance, a fixed look, wording or layout, is `met` on a test that renders it or, with none, on code at `file:line`, and a removal on the diff; neither is `unproven` for want of a test'
+  'A test the change adds that does not count as evidence is minor too, and its fix is to remove it'
+  'An unmet or unproven requirement, a test that does not count and a finding against the spec cite their own evidence instead')
+kind_contract_ok() { has_phrases "$1" "${KIND_CONTRACT[@]}"; }
+kind_code_ok() { has_phrases "$1" "${KIND_CODE[@]}" && ! grep -qF 'by a test wherever a test can show its behavior' "$1"; }
+kind_review_ok() { has_phrases "$1" "${KIND_REVIEW[@]}"; }
+C="$PROSE/EPIC-CONTRACT.md"
+sed 's/ A test that reads source text, or that repeats a constant, a string or a prompt'"'"'s wording, counts for nothing and is not written, unless the spec asks for that value to be pinned\.//' \
+  "$C" >"$TMP/kind-source-counts.flat"
+sed 's/by the evidence the contract gives its kind\. Show behavior by a test that runs the code and fails when the behavior breaks,/by a test wherever a test can show its behavior,/' \
+  "$T" >"$TMP/kind-old-bar.flat"
+sed 's/; neither is `unproven` for want of a test\././' "$R" >"$TMP/kind-unproven.flat"
+sed 's/ yourself, not from the coder'"'"'s citation,/ from the coder'"'"'s citation/' "$R" >"$TMP/kind-coder.flat"
+if kind_contract_ok "$C" && kind_code_ok "$T" && kind_review_ok "$R" &&
+  ! kind_contract_ok "$TMP/kind-source-counts.flat" && ! cmp -s "$C" "$TMP/kind-source-counts.flat" &&
+  ! kind_code_ok "$TMP/kind-old-bar.flat" && ! cmp -s "$T" "$TMP/kind-old-bar.flat" &&
+  ! kind_review_ok "$TMP/kind-unproven.flat" && ! cmp -s "$R" "$TMP/kind-unproven.flat" &&
+  ! kind_review_ok "$TMP/kind-coder.flat" && ! cmp -s "$R" "$TMP/kind-coder.flat"; then
+  ok_test "evidence follows the requirement's kind, and a test that only reads source text counts for nothing"
+else
+  nok "the evidence-by-kind rules drifted, or the check missed a loosened copy"
 fi
 
 # t-epic settles at spec time, while the human is there, what would otherwise
@@ -776,7 +824,7 @@ fi
 # implements it; otherwise it is unmet or unproven as before.
 # live_status_ok checks t-review and the contract. Pass case: both. Stop cases:
 # copies that drop the Not checked live exclusion, or the reading of the code.
-LIVE_STATUS=('Write `live`, citing the check, only for a requirement whose behavior shows only in the deployed app, that a live check in `spec.md` names and no `Not checked live:` line lists, and only after reading the code and finding the behavior implemented'
+LIVE_STATUS=('Write `live`, citing the check, only for a requirement whose behavior shows only in the deployed app, or whose appearance no test renders, that a live check in `spec.md` names and no `Not checked live:` line lists, and only after reading the code and finding the behavior implemented'
   'major: a real defect on a plausible path, required behavior that no test proves and no live check names, or behavior a test could show that no test proves, even when a live check names it'
   'code that does not implement it is `unmet`, and a requirement a test proves is `met` even when a check names it'
   'A requirement listed `Not checked live:` is `met` only on a test, with the external system faked as the project'"'"'s tests do, and otherwise `unproven`')
@@ -786,7 +834,7 @@ sed 's/, and only after reading the code and finding the behavior implemented//'
 # A testable behavior a check names, passed as live with no test: the old major definition.
 sed 's/, or behavior a test could show that no test proves, even when a live check names it;/;/' "$R" >"$TMP/live-untested.flat"
 missing=""
-for phrase in '`live` cites the live check `L<k>` that names the requirement in `spec.md` and is written only for a requirement whose behavior shows only in the deployed app, that the code implements and that no `Not checked live:` line lists; behavior a test could show is owed a test even when a check names it' \
+for phrase in '`live` cites the live check `L<k>` that names the requirement in `spec.md` and is written only for a requirement whose behavior shows only in the deployed app, or whose appearance no test renders, that the code implements and that no `Not checked live:` line lists; behavior a test could show is owed a test even when a check names it' \
   'it needs no finding and no acceptance, and the behavior is not proven until that check passes after deploy' \
   'Code that does not implement the behavior is `unmet`' 'one no test proves and no check names is `unproven`'; do
   grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
@@ -882,7 +930,7 @@ REVIEW_RULES=('minor: a defect on an unlikely but reachable path whose harm is c
   'Likelihood discounts only recoverable harm: lost data, a security hole or corrupted stored state on any reachable path is never minor'
   'Follow each finding line with the triggering condition and its path: a sequence that a user, or any current caller or entry point in the code, can actually perform, citing `file:line` of the caller that reaches the defect today'
   'A trigger with no such path is not a finding'
-  'An unmet or unproven requirement and a finding against the spec cite their own evidence instead'
+  'An unmet or unproven requirement, a test that does not count and a finding against the spec cite their own evidence instead'
   'A case whose trigger the spec'"'"'s statement of real use excludes, or that no current caller or entry point reaches, gets no severity and is not a finding: record it as the contract'"'"'s `Excluded:` line, so every case you considered and dropped is on record'
   'List those you met while reviewing; do not go looking for more'
   'report a major finding against the spec, citing the statement and the `file:line`; fixing it changes the spec, so it reaches the human'

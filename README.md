@@ -72,8 +72,9 @@ rounds t-epic stops and asks you.
   a shared folder beside the main checkout (`~/code/app` ->
   `~/code/worktrees/app/<title>`).
 - **t-architect** (optional) proposes a design for discussion.
-- **t-code** implements in that worktree, shows each requirement by a test,
-  stages the change, runs the project's full verification command, and records
+- **t-code** implements in that worktree, shows each required behavior by a
+  test that runs the code (never one that only reads source text), stages the
+  change, runs the project's full verification command, and records
   the result with a fingerprint of the exact change it tested.
 - **t-review** runs in a fresh session, reads only the spec and the code (never
   the coder's notes), runs the relevant tests itself, and records the
