@@ -19,17 +19,19 @@ harness's notification when it has one.
 
 You own `.epics/<title>/epic-log.md`: only ever append to it, and never edit or
 remove a line. Log, as these lines, every decision, each triage, each code
-round, each stop for the human, and the guard before and after each delegated
-phase: the change key, `change none` before the first change since the empty
-hash is never a change key, and as `main` the hash below, since status alone
-misses a second edit to a modified file and the diff alone a new untracked file.
-The baseline of step 1 goes in as the contract's `Baseline:` line.
+round, each stop for the human, each problem a subagent returns or you meet
+yourself, and the guard before and after each delegated phase: the change key,
+`change none` before the first change since the empty hash is never a change
+key, and as `main` the hash below, since status alone misses a second edit to a
+modified file and the diff alone a new untracked file. The baseline of step 1
+goes in as the contract's `Baseline:` line.
 
 ```text
 Decision: <what was asked> -> <the answer>; by <the human | recommendation>
 Guard: <before | after> <skill and mode>; change <fingerprint> spec <spec-hash>; main <guard hash>
 Triage: round <n>; fix <IDs>; defer <IDs>
 Code round: <k>
+Problem: <skill and mode>; <what failed> -> <what the phase did instead>
 Stop: <why you stopped for the human>
 ```
 
@@ -63,7 +65,10 @@ choice is one the contract keeps for the human, or when the answer would change
 refreshed approved copy (step 1). Stop and report, reverting nothing, when the
 main checkout's state changed, when a reviewer moved the change key, or when
 `spec.md` no longer matches the approved copy; show the human that difference
-and continue only once they approve it. After every review round, confirm from
+and continue only once they approve it. Log each problem a subagent returns as a
+`Problem:` line and name it in the one line you keep the human posted with: a
+problem is no stop by itself, and it never makes a failed check pass or a void
+round count. After every review round, confirm from
 its round lines its mode, a check's `From:` key, a `Change key:` equal to the
 one you computed before launching it, a saved diff that hashes to that key, and
 in a full review a `Requirement` line for every numbered requirement in
@@ -152,7 +157,7 @@ fresh subagents. When the code moved after a triaged round, continue with a
 repair check of the repaired findings (step 5); launch a full review only when
 there is none or the spec moved. Report what landed, the human's decisions and,
 listed apart from them, every decision taken on your recommendation or proposal,
-read off the log, each deferred finding with its finding line, every `Excluded:`
-line, the live checks still to run, with the requirements marked `live` not
-proven until they pass, the code rounds used, and the archive and preserved
-paths.
+read off the log, each deferred finding with its finding line, every `Problem:`
+line, every `Excluded:` line, the live checks still to run, with the
+requirements marked `live` not proven until they pass, the code rounds used, and
+the archive and preserved paths.

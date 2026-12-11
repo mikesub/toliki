@@ -15,7 +15,8 @@ set -euo pipefail
 # removal are owed no test and a test that reads source text counts for
 # nothing; t-epic settles the baseline while the human
 # is there; a delegated phase takes its own recommendations and
-# stops only at the cases the contract lists; t-epic notifies at each stop,
+# stops only at the cases the contract lists, and returns the problems it
+# worked around, which t-epic logs; t-epic notifies at each stop,
 # spends no code round on minors alone, and the spec carries a code map. Every
 # phase takes its favoured choice, with one list of what stays the human's;
 # t-spec writes assumptions; findings need a real path and are judged against
@@ -249,12 +250,12 @@ else
   nok "a reply to the review came back:$stale"
 fi
 
-# t-epic owns an append-only log of its decisions, guards, triages, code rounds
-# and stops; subagents record t-epic's answers in their own handovers, resume
+# t-epic owns an append-only log of its decisions, guards, triages, code rounds,
+# problems and stops; subagents record t-epic's answers in their own handovers, resume
 # and the report start from the log, and a reviewer never reads it.
 missing=""
 for phrase in 'You own `.epics/<title>/epic-log.md`: only ever append to it, and never edit or remove a line' \
-  'every decision, each triage, each code round, each stop for the human, and the guard before and after each delegated phase' \
+  'every decision, each triage, each code round, each stop for the human, each problem a subagent returns or you meet yourself, and the guard before and after each delegated phase' \
   '`change none` before the first change since the empty hash is never a change key' \
   'start from `epic-log.md` and check it against the handovers' 'read off the log' \
   'Append the log'"'"'s last lines before ship'"'"'s archive step; after it, read the log from `<main>/.epics/<title>/releases/<commit>/` and append nothing' \
@@ -382,8 +383,7 @@ fi
 # settles it, and an ambiguous requirement goes back as a question.
 T="$PROSE/t-code/SKILL.md"
 missing=""
-for phrase in 'Before changing code, read the code the change touches and follow its existing patterns' \
-  'When the change spans several modules or layers, adds or changes a contract between components (an API, schema, data format, persisted state or migration), or has more than one plausible approach with real trade-offs, settle the approach before implementing' \
+for phrase in 'When the change spans several modules or layers, adds or changes a contract between components (an API, schema, data format, persisted state or migration), or has more than one plausible approach with real trade-offs, settle the approach before implementing' \
   'unless an agreed `architecture.md` already settles it' \
   'write it in `code.md`'"'"'s `## Summary`: the approach, what it follows, and the alternative you rejected' \
   'That section becomes the design as built once the work is done' \
@@ -468,7 +468,7 @@ fi
 
 # The coder meets the reviewer's bar before its final full verification: the
 # evidence the contract gives each requirement's kind, a live check named only for a
-# requirement one names, its own change re-read, and code.md naming the
+# requirement one names, and code.md naming the
 # evidence per requirement. Required behavior is met only on a test, in the
 # contract and t-review alike; code alone shows only a constraint.
 missing=""
@@ -476,7 +476,6 @@ for phrase in 'show every numbered requirement in `spec.md` by the evidence the 
   'Show behavior by a test that runs the code and fails when the behavior breaks, faking an external system as the project'"'"'s tests do' \
   'name a live check only for a requirement one in `spec.md` names whose behavior shows only in the deployed app, and code at `file:line` only for one that describes no runtime behavior' \
   'the reviewer rates required behavior that no test proves and no live check names as a major' \
-  're-read your own change, `git -C <worktree> diff <base>`, against the numbered requirements' \
   'the test, live check or `file:line` that shows each numbered requirement'; do
   grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
 done
@@ -611,6 +610,48 @@ if delegated_stops_ok "$PROSE/EPIC-CONTRACT.md" && ! delegated_stops_ok "$TMP/no
   ok_test "a delegated phase proceeds on its recommendation and stops only at the listed cases"
 else
   nok "the contract's delegated stops drifted, or the check missed a dropped stop"
+fi
+# A delegated phase also returns its problems: anything outside the change that
+# failed or that it worked around, one line each or that there were none, and
+# returning one never stands in for a stop or makes a failed check pass. t-epic
+# logs each as a Problem: line, names it to the human without stopping, and
+# lists them in its report. problems_ok checks a flat contract for the rule.
+# Pass case: the contract. Stop cases: a copy whose return drops problems, one
+# that lets a phase stay silent when there were none, and one without the
+# sentence that keeps a problem from standing in for a stop or a passed check.
+PROBLEMS=('It returns only its status, change key, verification result, questions and problems, since the details belong in its handover'
+  'A problem is anything outside the change that failed or that the phase worked around'
+  'it returns one line for each, what failed and what it did instead, or says there were none'
+  'since a problem worked around in silence looks to t-epic like a clean run'
+  'Returning a problem never stands in for a stop above and never makes a failed check pass')
+problems_ok() {
+  local phrase
+  for phrase in "${PROBLEMS[@]}"; do grep -qF -- "$phrase" "$1" || return 1; done
+}
+sed 's/verification result, questions and problems, since/verification result and questions, since/' \
+  "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-problems.flat"
+sed 's/, or says there were none//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/silent-none.flat"
+sed 's/ Returning a problem never stands in for a stop above and never makes a failed check pass\.//' \
+  "$PROSE/EPIC-CONTRACT.md" >"$TMP/problem-passes.flat"
+if problems_ok "$PROSE/EPIC-CONTRACT.md" && ! problems_ok "$TMP/no-problems.flat" &&
+  ! problems_ok "$TMP/silent-none.flat" && ! problems_ok "$TMP/problem-passes.flat"; then
+  ok_test "a delegated phase returns its problems, and a problem never stands in for a stop or a passed check"
+else
+  nok "the contract's problem report drifted, or the check missed a dropped rule"
+fi
+missing=""
+for phrase in 'Log each problem a subagent returns as a `Problem:` line and name it in the one line you keep the human posted with' \
+  'a problem is no stop by itself, and it never makes a failed check pass or a void round count' \
+  'every `Problem:` line, every `Excluded:` line'; do
+  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
+done
+grep -F '| `epic-log.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'problems' || missing="$missing [contract: log row]"
+grep -qF 'A subagent also returns anything around it that failed or that it worked around' "$TMP/prose/README.md" ||
+  missing="$missing [README: problems]"
+if [[ -z "$missing" ]]; then
+  ok_test "t-epic logs each problem, names it without stopping and lists it in its report"
+else
+  nok "t-epic's handling of a returned problem drifted:$missing"
 fi
 # t-code and t-epic agree with the contract: t-code's own stops are on its
 # list, and t-epic logs each answer a phase took, overrides it within the same

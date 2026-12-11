@@ -73,8 +73,14 @@ not record as this epic's to fix, two unsuccessful repair attempts against the
 same failure, a dispute of a finding, or a reviewer that cannot proceed. t-epic
 answers that question or asks the human, as t-epic describes, logs it and
 resumes the phase with it; the phase records the answer in its own handover. It
-returns only its status, change key, verification result and questions, since
-the details belong in its handover, and it never messages another agent.
+returns only its status, change key, verification result, questions and
+problems, since the details belong in its handover, and it never messages
+another agent. A problem is anything outside the change that failed or that the
+phase worked around, such as an install step that errored, a tool that did not
+work or a credential that was refused: it returns one line for each, what failed
+and what it did instead, or says there were none, since a problem worked around
+in silence looks to t-epic like a clean run. Returning a problem never stands in
+for a stop above and never makes a failed check pass.
 
 Each skill acts directly in the current agent session or subagent, whichever
 harness runs it. Outside t-epic, subagents are optional when the user
@@ -199,7 +205,7 @@ cd <worktree> && <command> > <worktree>/.epics/<title>/verification.log 2>&1
 | `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines, its `Excluded:` lines, and a full review's `Requirement` lines last |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
 | `ship.md` | ship: `Accepted:` lines, including those t-epic writes at triage, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
-| `epic-log.md` | t-epic: an append-only log of its decisions, guard values, baseline, triages, code rounds and stops |
+| `epic-log.md` | t-epic: an append-only log of its decisions, guard values, baseline, triages, code rounds, problems and stops |
 | `live.md` | live: in the archive `<main>/.epics/<title>/releases/<commit>/`, the push, the deploy and each live check's result |
 
 Every handover distinguishes completed work from proposals, open questions,

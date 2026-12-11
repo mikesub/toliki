@@ -1172,6 +1172,7 @@ owns t-epic/SKILL.md 'Decision: <what was asked> -> <the answer>; by <the human 
 owns t-epic/SKILL.md 'Guard: <before | after> <skill and mode>; change <fingerprint> spec <spec-hash>; main <guard hash>'
 owns t-epic/SKILL.md 'Triage: round <n>; fix <IDs>; defer <IDs>'
 owns t-epic/SKILL.md 'Code round: <k>'
+owns t-epic/SKILL.md 'Problem: <skill and mode>; <what failed> -> <what the phase did instead>'
 owns t-epic/SKILL.md 'Stop: <why you stopped for the human>'
 grep -qF 'append `Approved for t-epic on <date>` to `spec.md`' "$PROSE/t-epic/SKILL.md" ||
   drift="$drift [t-epic: approval line]"

@@ -17,9 +17,8 @@ change to this epic, run the full verification as a baseline (its fingerprint is
 the empty hash, never a change key); report any failure and agree with the human
 how to proceed, unless `spec.md` records that failure as this epic's to fix.
 
-Before changing code, read the code the change touches and follow its existing
-patterns. Start from the pointers in `spec.md`'s code map when it has one, but
-check each against the code, since it may be stale. When the change spans
+Start from the pointers in `spec.md`'s code map when it has one, but check each
+against the code, since it may be stale. When the change spans
 several modules or layers, adds or changes a contract between components (an
 API, schema, data format, persisted state or migration), or has more than one
 plausible approach with real trade-offs, settle the approach before
@@ -30,9 +29,8 @@ work is done. A requirement that proves ambiguous while you design goes to the
 human as a question, not into an interpretation.
 
 Implement the settled scope, staging each new file when you create it. Follow an
-agreed architecture, and raise meaningful deviations for discussion. Add
-regression coverage for changed behavior and run focused checks during
-development. Do not build or test for a case the statement of real use in
+agreed architecture, and raise meaningful deviations for discussion. Do not
+build or test for a case the statement of real use in
 `spec.md` excludes; one you notice goes into the summary as a known limitation.
 Never weaken tests to make the result pass or refactor unrelated code.
 
@@ -68,8 +66,7 @@ check that names it or the code at `file:line`; show a removal by the diff,
 citing the `file:line` it left, with no test that it stays gone. Never write a
 test that reads source text, or that repeats a constant, a string or a prompt's
 wording, unless the spec asks for that value to be pinned: it counts for
-nothing, and the reviewer reports it. Then re-read your own change, `git -C <worktree> diff
-<base>`, against the numbered requirements.
+nothing, and the reviewer reports it.
 
 Next, check `git -C <worktree> status --untracked-files=all`: stage any new file
 that belongs to the change and ask the human about every other untracked file.

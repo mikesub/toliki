@@ -54,7 +54,9 @@ change the spec, before it would accept, defer or reject a blocker or major, and
 when a safety check stops it; where the harness can notify you, it does so at
 each stop and once it has shipped. It appends every decision to an `epic-log.md`
 beside the handovers, and its report lists your decisions and, separately, every
-one taken on a recommendation. Once it has shipped and you say push, t-epic runs
+one taken on a recommendation. A subagent also returns anything around it that
+failed or that it worked around, such as a tool that did not work; t-epic logs
+each and lists them in its report. Once it has shipped and you say push, t-epic runs
 t-live: it pushes main, waits for the deploy and runs the spec's live checks.
 
 The review cannot loop by itself. There is one full review per epic. Later
