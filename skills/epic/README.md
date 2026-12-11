@@ -1,7 +1,8 @@
 # Local epic skills
 
 Seven skills support a human-led local workflow in any agent harness that loads
-`SKILL.md` skills; Claude Code and Codex are wired by `./setup.sh`. Run the six
+`SKILL.md` skills; Claude Code, Codex and Antigravity are wired by `./setup.sh`.
+Run the six
 phase skills by hand: invoke one skill, inspect its output, discuss or refine
 it, then choose what to do next. Each phase takes its recommended answer where
 one option is favoured and lists it for you to overrule, asking you only what

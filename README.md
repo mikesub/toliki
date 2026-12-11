@@ -9,7 +9,8 @@ does the Git work with plain `git` commands the skills spell out. Run the phases
 yourself, or run **t-epic** and stay in one session where you approve the spec
 and it decides the rest on its own recommendations, stopping for you only at
 escalations. Works in any agent harness that loads `SKILL.md` skills; setup
-wires Claude Code and Codex, and t-epic needs a harness with subagents.
+wires Claude Code, Codex and Antigravity, and t-epic needs a harness with
+subagents.
 
 ```text
 t-spec -> [t-architect] -> t-code -> t-review -> t-ship -> [t-live]
@@ -129,7 +130,8 @@ cd toliki
 ```
 
 [setup.sh](setup.sh) installs each skill as a self-contained copy of this
-checkout's **committed** `HEAD` into `~/.claude/skills` and `~/.agents/skills`.
+checkout's **committed** `HEAD` into `~/.claude/skills` (Claude Code),
+`~/.agents/skills` (Codex) and `~/.gemini/config/skills` (Antigravity).
 Uncommitted edits are never installed, so you can develop the skills here and
 release them when ready: commit, re-run `./setup.sh`, and start a fresh agent
 session. Each copy carries a `.toliki-install` marker naming its commit; setup

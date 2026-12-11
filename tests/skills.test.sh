@@ -1053,7 +1053,7 @@ else
 fi
 
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
-  if grep -qi -e codex -e claude "$file"; then
+  if grep -qi -e codex -e claude -e antigravity -e gemini "$file"; then
     nok "${file#"$ROOT/"} names a specific harness"
   else
     ok_test "${file#"$ROOT/"} is harness-neutral"

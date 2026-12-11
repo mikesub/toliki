@@ -2,8 +2,8 @@
 set -euo pipefail
 
 # `./setup.sh` — releases the local epic skills (skills/epic/t-*) into Claude
-# Code's and Codex's user skill directories as self-contained copies of this
-# checkout's committed HEAD. Uncommitted work is never installed, so the repo
+# Code's, Codex's and Antigravity's user skill directories as self-contained
+# copies of this checkout's committed HEAD. Uncommitted work is never installed, so the repo
 # can be developed freely and released by committing and re-running setup.
 #
 # Each installed skill directory carries a marker naming its source commit.
@@ -20,9 +20,10 @@ usage() {
 Usage: ./setup.sh
 
 Installs the local epic skills (t-spec, t-architect, t-code, t-review, t-ship,
-t-live, t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code)
-and ~/.agents/skills (Codex), as copies. Uncommitted changes are not installed:
-commit, then re-run to release. Removes copies of skills that no longer exist.
+t-live, t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code),
+~/.agents/skills (Codex) and ~/.gemini/config/skills (Antigravity), as copies.
+Uncommitted changes are not installed: commit, then re-run to release. Removes
+copies of skills that no longer exist.
 
 It reports what it changed and the steps only you can do; it exits non-zero
 while any of those steps is left.
@@ -56,7 +57,7 @@ ours() { # dir
 }
 
 say "prerequisites"
-for cli in claude codex; do
+for cli in claude codex agy; do
   if command -v "$cli" >/dev/null 2>&1; then
     ok "$cli found"
   else
@@ -134,6 +135,9 @@ install_skills "$HOME/.claude/skills" "~/.claude/skills"
 
 say "Codex"
 install_skills "$HOME/.agents/skills" "~/.agents/skills"
+
+say "Antigravity"
+install_skills "$HOME/.gemini/config/skills" "~/.gemini/config/skills"
 
 say "summary"
 if [[ ${#CHANGES[@]} -eq 0 ]]; then
