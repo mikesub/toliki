@@ -280,7 +280,8 @@ finding and `unproven` a major one. The evidence a requirement needs follows
 its kind, which the reviewer judges. Behavior is what the code does and when,
 anything shown or done only under a condition included. Required behavior is
 `met` only on a test that counts: one that runs the code and fails when the
-behavior breaks. A test that reads source text, or that repeats a constant, a
+behavior breaks, faking an external system as the project's tests do. A test
+that reads source text, or that repeats a constant, a
 string or a prompt's wording, counts for nothing and is not written, unless the
 spec asks for that value to be pinned. Appearance, a fixed look, wording or
 layout, is `met` on a test that renders it where the project's tests render,
@@ -295,9 +296,10 @@ appearance no test renders, that the code
 implements and that no `Not checked live:` line lists; behavior a test could
 show is owed a test even when a check names it; it needs no finding and no
 acceptance, and the behavior is not proven until that check passes after deploy.
-Code that does not implement the behavior is `unmet`, a requirement a test
-proves is `met` even when a check names it, and one no test proves and no check
-names is `unproven`:
+A requirement listed `Not checked live:` is `met` only on a test and otherwise
+`unproven`. Code that does not implement the behavior is `unmet`, a requirement
+a test proves is `met` even when a check names it, and one no test proves and
+no check names is `unproven`:
 
 ```text
 Requirement <n>: <met | unmet | unproven | live>; <the test or file:line that shows it, the finding ID, or the live check>

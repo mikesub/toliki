@@ -54,19 +54,10 @@ the status, the change and the handovers again first; they may have moved since
 your last turn.
 
 When the work is done, and before the final full verification, show every
-numbered requirement in `spec.md` by the evidence the contract gives its kind.
-Show behavior by a test that runs the code and fails when the behavior breaks,
-faking an external system as the project's tests do; name a live check only for
-a requirement one in `spec.md` names whose behavior shows only in the deployed
-app, and code at `file:line` only for one that describes no runtime behavior:
-the reviewer rates required behavior that no test proves and no live check
-names as a major. Show appearance, a fixed look, wording or layout, by a test
-that renders it where the project's tests render, and otherwise by the live
-check that names it or the code at `file:line`; show a removal by the diff,
-citing the `file:line` it left, with no test that it stays gone. Never write a
-test that reads source text, or that repeats a constant, a string or a prompt's
-wording, unless the spec asks for that value to be pinned: it counts for
-nothing, and the reviewer reports it.
+numbered requirement in `spec.md` by the evidence the contract gives its kind,
+and write no test the contract says counts for nothing. The reviewer holds each
+requirement to that same evidence and rates required behavior that no test
+proves and no live check names as a major.
 
 Next, check `git -C <worktree> status --untracked-files=all`: stage any new file
 that belongs to the change and ask the human about every other untracked file.

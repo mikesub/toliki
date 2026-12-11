@@ -90,24 +90,12 @@ still be disclosed. End a full review with the contract's `Requirement` line for
 each numbered requirement, citing its evidence; for a spec written before
 requirements were numbered, give one for each requirement you identify, citing
 its words in place of `<n>`. Judge each requirement's kind yourself, not from
-the coder's citation, and hold it to the evidence the contract gives that kind.
-Required behavior is `met` only on a test that counts, one that runs the code
-and fails when the behavior breaks; a requirement cited to a test that reads
-source text, or that repeats a constant, a string or a prompt's wording the
-spec does not ask to pin, has no test. Appearance, a fixed look, wording or
-layout, is `met` on a test that renders it or, with none, on code at
-`file:line`, and a removal on the diff; neither is `unproven` for want of a
-test. Code at `file:line` alone otherwise makes `met` only a requirement that
-describes no runtime behavior. Write `live`, citing the check, only for a
-requirement whose behavior shows only in the deployed app, or whose appearance
-no test renders, that a live check in `spec.md` names and no `Not
-checked live:` line lists, and only after reading the code and finding the
-behavior implemented; code that does not implement it is `unmet`, and a
-requirement a test proves is `met` even when a check names it. A requirement
-listed `Not checked live:` is `met` only on a test, with the external system
-faked as the project's tests do, and otherwise `unproven`. A spec with a
-`Walk-through:` line and no live checks, written before they existed, is
-reviewed with tests as the evidence and nothing live.
+the coder's citation, and hold it to the evidence the contract gives that kind,
+so a requirement cited to a test the contract says counts for nothing has no
+test. Write `live` only where the contract allows it, and only after reading the
+code and finding the behavior implemented. A spec with a `Walk-through:` line
+and no live checks, written before they existed, is reviewed with tests as the
+evidence and nothing live.
 
 Recompute the change key after writing. If it changed, tell the human the
 review does not apply to the current code; never replace the recorded key.
