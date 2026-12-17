@@ -76,6 +76,23 @@ Triage never lets a blocker or major go unfixed, and after two code rounds
 t-epic may take one more, once; then it accepts what remains, never an unmet
 requirement, or stops and keeps the worktree.
 
+## A lead session
+
+The `lead` agent is a session you talk to while t-epic does the work. It agrees
+each task with you in the project's issue tracker and claims it, runs t-epic in
+a fresh background subagent with itself as the caller, answers t-epic's stop
+reports as t-epic's own skill defines them, and closes the task when the epic
+ships. It comes to you only for a one-way door, including any the project's
+instructions mark as public or irreversible and a spec that states one, for a
+choice that matters with no favourite, and for a change to what the task means.
+Unlike the skills, it pushes: once the project's full verification passed on an
+exact sha it pushes that sha without asking, unless the push is a one-way door.
+It also delegates research and long checks to background agents, to keep its
+own context small.
+
+In Claude Code, start it with `claude --agent lead`. Codex loads it as a custom
+agent, which it can spawn but not start a session as.
+
 ## How an epic runs
 
 - **t-spec** agrees requirements with you, its recommended answers listed as
@@ -142,12 +159,15 @@ cd toliki
 
 [setup.sh](setup.sh) installs each skill as a self-contained copy of this
 checkout's **committed** `HEAD` into `~/.claude/skills` (Claude Code),
-`~/.agents/skills` (Codex) and `~/.gemini/config/skills` (Antigravity).
-Uncommitted edits are never installed, so you can develop the skills here and
-release them when ready: commit, re-run `./setup.sh`, and start a fresh agent
-session. Each copy carries a `.toliki-install` marker naming its commit; setup
-overwrites only marked copies, removes marked copies of skills that no longer
-exist, and refuses to touch anything else. Never copy the skills into target
+`~/.agents/skills` (Codex) and `~/.gemini/config/skills` (Antigravity). It also
+installs the [lead agent](agents/lead.md) as `~/.claude/agents/lead.md` and,
+generated from the same file, `~/.codex/agents/lead.toml`. Uncommitted edits are
+never installed, so you can develop the skills here and release them when ready:
+commit, re-run `./setup.sh`, and start a fresh agent session. Each copy carries
+a `.toliki-install` marker naming its commit, a file in a skill's directory and
+the last line of an agent file; setup overwrites only marked copies, removes
+marked copies of skills and agents that no longer exist, and refuses to touch
+anything else. Never copy the skills into target
 repositories.
 
 ## Developing

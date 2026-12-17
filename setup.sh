@@ -3,14 +3,17 @@ set -euo pipefail
 
 # `./setup.sh` — releases the local epic skills (skills/epic/t-*) into Claude
 # Code's, Codex's and Antigravity's user skill directories as self-contained
-# copies of this checkout's committed HEAD. Uncommitted work is never installed, so the repo
-# can be developed freely and released by committing and re-running setup.
+# copies of this checkout's committed HEAD, and the agents (agents/*.md) into
+# Claude Code's and Codex's user agent directories. Uncommitted work is never
+# installed, so the repo can be developed freely and released by committing
+# and re-running setup.
 #
-# Each installed skill directory carries a marker naming its source commit.
-# Setup overwrites only directories carrying that marker, and removes marked
-# copies of skills HEAD no longer has; anything else at a target path is
-# reported as a manual step and left alone. Idempotent: a current machine
-# reports no changes and exits 0.
+# Each installed skill directory carries a marker naming its source commit, and
+# each installed agent file ends with a marker line that does. Setup overwrites
+# only what carries that marker, and removes marked copies of skills and agents
+# HEAD no longer has; anything else at a target path is reported as a manual
+# step and left alone. Idempotent: a current machine reports no changes and
+# exits 0.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MARKER=".toliki-install"
@@ -21,9 +24,10 @@ Usage: ./setup.sh
 
 Installs the local epic skills (t-spec, t-architect, t-code, t-review, t-ship,
 t-live, t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code),
-~/.agents/skills (Codex) and ~/.gemini/config/skills (Antigravity), as copies.
-Uncommitted changes are not installed: commit, then re-run to release. Removes
-copies of skills that no longer exist.
+~/.agents/skills (Codex) and ~/.gemini/config/skills (Antigravity), as copies,
+and the lead agent into ~/.claude/agents (Claude Code) and ~/.codex/agents
+(Codex). Uncommitted changes are not installed: commit, then re-run to release.
+Removes copies of skills and agents that no longer exist.
 
 It reports what it changed and the steps only you can do; it exits non-zero
 while any of those steps is left.
@@ -55,6 +59,11 @@ trap 'rm -rf "$STAGE"' EXIT
 ours() { # dir
   [[ -d "$1" && ! -L "$1" && -f "$1/$MARKER" ]]
 }
+# An installed agent is one file, so its marker is its last line: a comment in
+# the file's own syntax that names the source commit.
+ours_file() { # file
+  [[ -f "$1" && ! -L "$1" ]] && tail -n 1 "$1" | grep -q "^[^ ]* $MARKER source="
+}
 
 say "prerequisites"
 for cli in claude codex agy; do
@@ -74,6 +83,9 @@ ok "installing from $(git -C "$ROOT" log -1 --format='%h %s' HEAD)"
 if [[ -n "$(git -C "$ROOT" status --porcelain --untracked-files=all -- skills/epic)" ]]; then
   warn "uncommitted changes under skills/epic are not installed — commit them to release"
 fi
+if [[ -n "$(git -C "$ROOT" status --porcelain --untracked-files=all -- agents)" ]]; then
+  warn "uncommitted changes under agents are not installed — commit them to release"
+fi
 
 # Export HEAD's skills, then resolve each skill's link to the shared contract
 # into a self-contained copy carrying the marker.
@@ -91,6 +103,85 @@ if [[ "$PUBLISHED" == " " ]]; then
   blocked "HEAD has no skills/epic/t-* skills — is this a complete checkout?"
   exit 1
 fi
+
+# Export HEAD's agents. Each is a Markdown file whose frontmatter gives its
+# name and description and whose body is its instructions: Claude Code reads
+# that file as it is, and Codex reads the same three as a TOML file.
+mkdir -p "$STAGE/agents/claude" "$STAGE/agents/codex"
+if git -C "$ROOT" cat-file -e HEAD:agents 2>/dev/null; then
+  git -C "$ROOT" archive --format=tar HEAD -- agents | tar -x -C "$STAGE/head"
+fi
+front() { # file, key: the value of a one-line frontmatter key
+  awk -v key="$2" 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit }
+    index($0, key ": ") == 1 { print substr($0, length(key) + 3); exit }' "$1"
+}
+body() { # file: everything after the frontmatter and the blank lines that follow it
+  awk 'NR == 1 && $0 == "---" { front = 1; next } front && $0 == "---" { front = 0; skip = 1; next }
+    front { next } skip && $0 == "" { next } { skip = 0; print }' "$1"
+}
+toml_escape() { sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; } # for a TOML basic string
+for item in "$STAGE/head/agents"/*.md; do
+  [[ -f "$item" ]] || continue
+  name="$(front "$item" name)"
+  description="$(front "$item" description)"
+  if [[ -z "$name" || -z "$description" || "$name" != "$(basename "$item" .md)" ]]; then
+    blocked "agents/$(basename "$item") needs frontmatter with a description and a name that matches its file name"
+    exit 1
+  fi
+  {
+    cat "$item"
+    printf '<!-- %s source=%s commit=%s -->\n' "$MARKER" "$ROOT" "$COMMIT"
+  } > "$STAGE/agents/claude/$name.md"
+  {
+    printf 'name = "%s"\n' "$(printf '%s' "$name" | toml_escape)"
+    printf 'description = "%s"\n' "$(printf '%s' "$description" | toml_escape)"
+    printf 'developer_instructions = """\n'
+    body "$item" | toml_escape
+    printf '"""\n'
+    printf '# %s source=%s commit=%s\n' "$MARKER" "$ROOT" "$COMMIT"
+  } > "$STAGE/agents/codex/$name.toml"
+done
+
+install_agents() { # staged dir, agent dir, label, extension
+  local staged_dir="$1" agent_dir="$2" label="$3" ext="$4" staged name dest fresh=""
+
+  if [[ ! -e "$agent_dir" ]]; then
+    mkdir -p "$agent_dir"
+    changed "created $label"
+  elif [[ ! -d "$agent_dir" ]]; then
+    blocked "$label exists and isn't a directory — resolve by hand"
+    return
+  fi
+
+  for staged in "$staged_dir"/*."$ext"; do
+    [[ -f "$staged" ]] || continue
+    name="$(basename "$staged")"
+    dest="$agent_dir/$name"
+    if [[ ! -e "$dest" && ! -L "$dest" ]]; then
+      cp "$staged" "$dest"
+      changed "installed $label/$name"
+    elif ! ours_file "$dest"; then
+      blocked "$label/$name exists and wasn't installed by this setup — remove it by hand, then re-run"
+    elif cmp -s <(sed '$d' "$staged") <(sed '$d' "$dest"); then
+      rm -f "$dest"
+      cp "$staged" "$dest"
+      fresh="${fresh:+$fresh }$name"
+    else
+      rm -f "$dest"
+      cp "$staged" "$dest"
+      changed "updated $label/$name to $(git -C "$ROOT" rev-parse --short "$COMMIT")"
+    fi
+  done
+  [[ -z "$fresh" ]] || ok "$label up to date: $fresh"
+
+  for dest in "$agent_dir"/*."$ext"; do
+    ours_file "$dest" || continue
+    name="$(basename "$dest")"
+    [[ ! -f "$staged_dir/$name" ]] || continue
+    rm -f "$dest"
+    changed "removed $label/$name, which this checkout no longer has"
+  done
+}
 
 install_skills() { # skill dir, label
   local skill_dir="$1" label="$2" staged name dest fresh=""
@@ -132,9 +223,11 @@ install_skills() { # skill dir, label
 
 say "Claude Code"
 install_skills "$HOME/.claude/skills" "~/.claude/skills"
+install_agents "$STAGE/agents/claude" "$HOME/.claude/agents" "~/.claude/agents" md
 
 say "Codex"
 install_skills "$HOME/.agents/skills" "~/.agents/skills"
+install_agents "$STAGE/agents/codex" "$HOME/.codex/agents" "~/.codex/agents" toml
 
 say "Antigravity"
 install_skills "$HOME/.gemini/config/skills" "~/.gemini/config/skills"

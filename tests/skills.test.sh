@@ -26,7 +26,10 @@ set -euo pipefail
 # the spec's statement of real use. Nothing but t-live drives a browser: the
 # spec carries live checks that only look or act inside the app, a
 # requirement a check names may pass review as live, and t-live alone pushes,
-# never forced, and runs only the steps written.
+# never forced, and runs only the steps written. The lead agent is generic and
+# harness-neutral, calls t-epic as its caller, answers stops by t-epic's own
+# definition instead of a copy, keeps one-way doors for the human, and pushes
+# only a verified sha.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUNDLE="$ROOT/skills/epic"
@@ -44,7 +47,7 @@ nok() { FAIL=$((FAIL + 1)); printf '  FAIL %s\n' "$1"; }
 # single-word checks read the real files.
 flatten() { mkdir -p "$(dirname "$2")" && LC_ALL=C tr -s '[:space:]' ' ' <"$1" >"$2"; }
 PROSE="$TMP/prose/skills/epic"
-for file in "$ROOT/README.md" "$ROOT/CLAUDE.md" "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
+for file in "$ROOT/README.md" "$ROOT/CLAUDE.md" "$ROOT/agents/lead.md" "$BUNDLE"/*.md "$BUNDLE"/t-*/SKILL.md; do
   flatten "$file" "$TMP/prose/${file#"$ROOT/"}"
 done
 
@@ -1156,6 +1159,58 @@ if [[ -z "$missing" ]]; then
   ok_test "assumed behavior is a requirement, a red baseline is settled in the spec, and baselines fail closed"
 else
   nok "the review follow-ups drifted:$missing"
+fi
+
+# The lead agent drives t-epic as its caller. Its file is named for its
+# frontmatter, names no project, person or tracker brand, calls t-epic with
+# the words t-epic reads its caller from, and points at t-epic's Stops section
+# for the stop report instead of restating it, so the two cannot drift. It
+# keeps one-way doors for the human, a spec that states one included, and
+# pushes only a verified sha. lead_ok checks the agent. Pass case: the agent.
+# Stop cases: the loosened copies below.
+A="$TMP/prose/agents/lead.md"
+LEAD_RULES=('Code change: an epic (below), or a worktree-isolated agent for a small fix'
+  'Leave worktrees you didn'"'"'t create'
+  'Agree the task with the human in the project'"'"'s issue tracker, the one its instructions name: what, why, scope, done'
+  'claim it there, so other people'"'"'s agents skip it'
+  'Launch a fresh background subagent on the most capable model: "Invoke t-epic, delegated by lead. Task <id>, epic title <title>: <the task as agreed>."'
+  'The report, its kinds and what each asks of its caller are defined in t-epic'"'"'s skill, under `## Stops`: read that section of its `SKILL.md`, without invoking the skill, and answer exactly as it says'
+  'Approve a spec that matches the task and states no one-way door; send back what differs'
+  'Answer any other stop yourself when you have a favourite and it is not the human'"'"'s below; otherwise ask the human'
+  'When the epic ships, close the task and report'
+  'one-way doors, which a revert and redeploy cannot undo: destroying or rewriting stored data or a schema; breaking a contract that deployed clients still use; anything that goes public on push; a promote; production data or configuration; messages to real people; a new third party that receives user data; pricing or credits; and whatever the project'"'"'s instructions mark as public or irreversible'
+  'A spec that states one goes to the human before you approve it'
+  'a choice that matters with no favourite' 'a change to what the task means'
+  'Push without asking once the project'"'"'s full verification passed on the exact sha: check that `git log origin/main..<sha>` holds only verified, shipped commits, then `git push origin <sha>:main`, that sha and never the branch tip'
+  'A push that is a one-way door asks first')
+lead_ok() { local phrase; for phrase in "${LEAD_RULES[@]}"; do grep -qF -- "$phrase" "$1" || return 1; done; }
+sed 's/ A spec that states one goes to the human before you approve it;/;/' "$A" >"$TMP/lead-approves-doors.flat"
+sed 's/ messages to real people;//' "$A" >"$TMP/lead-messages.flat"
+sed 's/, that sha and never the branch tip//' "$A" >"$TMP/lead-tip.flat"
+sed 's/ A push that is a one-way door asks first\.//' "$A" >"$TMP/lead-pushes-doors.flat"
+sed 's/ and states no one-way door//' "$A" >"$TMP/lead-any-spec.flat"
+missing=""
+for copy in approves-doors messages tip pushes-doors any-spec; do
+  if lead_ok "$TMP/lead-$copy.flat" || cmp -s "$A" "$TMP/lead-$copy.flat"; then missing="$missing [loosened copy $copy passed]"; fi
+done
+[[ "$(sed -n 1,2p "$ROOT/agents/lead.md")" == "$(printf -- '---\nname: lead')" ]] || missing="$missing [frontmatter name]"
+grep -q '^description: .' "$ROOT/agents/lead.md" || missing="$missing [description]"
+# What the agent points at is there: t-epic has the section, and reads its
+# caller from the words the agent's brief uses.
+grep -qx '## Stops' "$BUNDLE/t-epic/SKILL.md" || missing="$missing [t-epic has no Stops section]"
+grep -qF 'says it is delegated by `<caller>`' "$E" || missing="$missing [t-epic: delegated by]"
+# Stop cases: the agent restates no line of the stop report, and names no
+# harness, tracker brand or project detail.
+for phrase in 'Why escalated' 'Recommendation:' 'Options:' 'Stop: <' 'integrity' 'blocked'; do
+  grep -qF -- "$phrase" "$A" && missing="$missing [restates the stop report: $phrase]"
+done
+grep -qi -e codex -e claude -e antigravity -e gemini "$ROOT/agents/lead.md" && missing="$missing [names a harness]"
+grep -qiE '(^|[^a-z])(beads?|bd|jira|linear|github|gitlab|trello)([^a-z]|$)|marketing/' "$ROOT/agents/lead.md" &&
+  missing="$missing [names a tracker or a project]"
+if lead_ok "$A" && [[ -z "$missing" ]]; then
+  ok_test "the lead agent is generic, answers stops by t-epic's definition and keeps one-way doors for the human"
+else
+  nok "the lead agent drifted, or the check missed a loosened copy:$missing"
 fi
 
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do

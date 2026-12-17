@@ -10,7 +10,8 @@ session that stands in for them: the caller approves the spec and t-epic then
 decides on its own recommendations, stopping only at escalations. On the human's
 word after shipping, t-live pushes main and runs the approved live checks. The
 agent does the Git work with the plain `git` commands the contract and skills
-spell out. There is no orchestrator script, helper script, daemon, host,
+spell out. One agent, `agents/lead.md`, is a lead session that drives t-epic as
+its caller. There is no orchestrator script, helper script, daemon, host,
 database or npm dependency.
 
 ## Read what the change touches
@@ -23,8 +24,11 @@ database or npm dependency.
   The contract is the authority for what more than one phase relies on; each
   `SKILL.md` adds its phase's role, t-ship also holds the procedure only ship
   runs (rebase, landing gate and cleanup), and t-epic its own log.
-- [setup.sh](setup.sh): how committed skills are released into user skill
-  directories.
+- [agents/lead.md](agents/lead.md): the lead session's rules. It answers
+  t-epic's stop reports by pointing at t-epic's own definition; keep that a
+  reference, never a copy.
+- [setup.sh](setup.sh): how committed skills and agents are released into user
+  skill and agent directories.
 
 When prose, tests and executable behavior disagree, investigate the intended
 contract and fix the stale side in the same change. Do not turn stale prose
