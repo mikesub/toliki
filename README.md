@@ -9,8 +9,8 @@ does the Git work with plain `git` commands the skills spell out. Run the phases
 yourself, or hand the request to **t-epic**, which runs the epic on its own: it
 writes the spec and stops once for your approval, then decides the rest on its
 own recommendations, stopping only at escalations. Works in any agent harness
-that loads `SKILL.md` skills; setup wires Claude Code, Codex and Antigravity,
-and t-epic needs a harness with subagents.
+that loads `SKILL.md` skills; setup wires Claude Code and Codex, and t-epic
+needs a harness with subagents.
 
 ```text
 t-spec -> [t-architect] -> t-code -> t-review -> t-ship -> [t-live]
@@ -158,12 +158,12 @@ cd toliki
 ```
 
 [setup.sh](setup.sh) installs each skill as a self-contained copy of this
-checkout's **committed** `HEAD` into `~/.claude/skills` (Claude Code),
-`~/.agents/skills` (Codex) and `~/.gemini/config/skills` (Antigravity). It also
-installs the [lead agent](agents/lead.md) as `~/.claude/agents/lead.md` and,
-generated from the same file, `~/.codex/agents/lead.toml`. Uncommitted edits are
-never installed, so you can develop the skills here and release them when ready:
-commit, re-run `./setup.sh`, and start a fresh agent session. Each copy carries
+checkout's **committed** `HEAD` into `~/.claude/skills` (Claude Code) and
+`~/.agents/skills` (Codex). It also installs the [lead agent](agents/lead.md)
+as `~/.claude/agents/lead.md` and, generated from the same file,
+`~/.codex/agents/lead.toml`. Uncommitted edits are never installed, so you can
+develop the skills here and release them when ready: commit, re-run
+`./setup.sh`, and start a fresh agent session. Each copy carries
 a `.toliki-install` marker naming its commit, a file in a skill's directory and
 the last line of an agent file; setup overwrites only marked copies, removes
 marked copies of skills and agents that no longer exist, and refuses to touch

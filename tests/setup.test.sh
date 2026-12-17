@@ -5,8 +5,8 @@ set -euo pipefail
 # homes, so commits, uncommitted edits and removed skills can be exercised.
 # The lead agent is released the same way, as one marked file for Claude Code
 # and one generated TOML file for Codex, and no agent file setup did not
-# install is overwritten or removed. Fake claude, codex and agy sit first on
-# PATH and record any call, since setup never needs any of the CLIs.
+# install is overwritten or removed. Fake claude and codex sit first on PATH
+# and record any call, since setup never needs either CLI.
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP="$(mktemp -d)"
@@ -36,7 +36,7 @@ assert_eq() {
 }
 
 mkdir -p "$TMP/bin"
-for cli in claude codex agy; do
+for cli in claude codex; do
   printf '#!/bin/sh\nprintf "%%s\\n" "$*" >> "%s/cli-calls"\nexit 99\n' "$TMP" > "$TMP/bin/$cli"
   chmod +x "$TMP/bin/$cli"
 done
@@ -83,13 +83,10 @@ setup "$H"
 assert_eq "exits zero" "$RC" 0
 assert_installed "$H/.claude/skills" "Claude"
 assert_installed "$H/.agents/skills" "Codex"
-assert_installed "$H/.gemini/config/skills" "Antigravity"
 assert_regular "the shared contract is copied, not linked" "$H/.claude/skills/t-spec/EPIC-CONTRACT.md"
 assert_regular "each skill carries its own contract" "$H/.agents/skills/t-ship/EPIC-CONTRACT.md"
-assert_regular "the Antigravity copy carries its own contract" "$H/.gemini/config/skills/t-epic/EPIC-CONTRACT.md"
-assert_contains "the Antigravity marker names the released commit" "$(cat "$H/.gemini/config/skills/t-epic/.toliki-install")" "commit=$(git -C "$REPO" rev-parse HEAD)"
 assert_contains "the marker names the released commit" "$(cat "$H/.claude/skills/t-spec/.toliki-install")" "commit=$(git -C "$REPO" rev-parse HEAD)"
-assert_absent "installs no Antigravity agent" "$H/.gemini/config/agents"
+assert_eq "writes only into Claude Code's and Codex's directories" "$(LC_ALL=C ls -A "$H" | tr '\n' ' ')" ".agents .claude .codex "
 # The Claude Code agent is the released file plus its marker line, and the
 # Codex agent is a TOML file with the same name, description and instructions.
 without_marker() { sed '$d' "$1"; }
@@ -130,7 +127,6 @@ assert_eq "the release exits zero" "$RC" 0
 assert_contains "reports the update" "$OUT" "updated ~/.claude/skills/t-spec"
 assert_contains "the installed Claude copy is updated" "$(cat "$H/.claude/skills/t-spec/SKILL.md")" "Work in progress."
 assert_contains "the installed Codex copy is updated" "$(cat "$H/.agents/skills/t-spec/SKILL.md")" "Work in progress."
-assert_contains "the installed Antigravity copy is updated" "$(cat "$H/.gemini/config/skills/t-spec/SKILL.md")" "Work in progress."
 assert_not_contains "unchanged skills are not rewritten" "$OUT" "updated ~/.claude/skills/t-code"
 printf 'Shared rule.\n' >> "$REPO/skills/epic/EPIC-CONTRACT.md"
 commit "Extend the contract"
@@ -183,18 +179,15 @@ git -C "$REPO" revert --no-edit HEAD >/dev/null
 
 printf '\nskills removed from the release are removed; other content stays\n'
 H="$TMP/fresh"
-mkdir -p "$H/.claude/skills/mine" "$H/.gemini/config/skills/mine"
+mkdir -p "$H/.claude/skills/mine"
 printf 'mine\n' > "$H/.claude/skills/mine/SKILL.md"
-printf 'mine\n' > "$H/.gemini/config/skills/mine/SKILL.md"
 git -C "$REPO" rm -rq skills/epic/t-architect
 commit "Retire t-architect"
 setup "$H"
 assert_eq "exits zero" "$RC" 0
 assert_absent "removes the retired Claude copy" "$H/.claude/skills/t-architect"
 assert_absent "removes the retired Codex copy" "$H/.agents/skills/t-architect"
-assert_absent "removes the retired Antigravity copy" "$H/.gemini/config/skills/t-architect"
 assert_exists "preserves a user skill" "$H/.claude/skills/mine/SKILL.md"
-assert_exists "preserves a user's Antigravity skill" "$H/.gemini/config/skills/mine/SKILL.md"
 assert_exists "keeps the released skills" "$H/.claude/skills/t-code/SKILL.md"
 git -C "$REPO" revert --no-edit HEAD >/dev/null
 
@@ -212,7 +205,6 @@ assert_absent "writes nothing through the link" "$TMP/elsewhere/t-review/SKILL.m
 assert_contains "reports the blocker" "$OUT" "~/.claude/skills/t-code exists and wasn't installed by this setup"
 assert_exists "still installs the other skills" "$H/.claude/skills/t-spec/SKILL.md"
 assert_installed "$H/.agents/skills" "still installs Codex"
-assert_installed "$H/.gemini/config/skills" "still installs Antigravity"
 
 printf '\nan agent this setup did not install is never overwritten\n'
 H="$TMP/foreign-agent"
@@ -245,20 +237,6 @@ setup "$H"
 assert_eq "a non-directory agent dir blocks" "$RC" 1
 assert_eq "and is left alone" "$(cat "$H/.codex/agents")" "not a directory"
 assert_regular "the Claude agent is still installed" "$H/.claude/agents/lead.md"
-
-printf '\nan Antigravity skill this setup did not install is never overwritten\n'
-H="$TMP/foreign-antigravity"
-mkdir -p "$H/.gemini/config/skills/t-ship"
-printf 'owned elsewhere\n' > "$H/.gemini/config/skills/t-ship/SKILL.md"
-printf '{"keep":true}\n' > "$H/.gemini/config/config.json"
-setup "$H"
-assert_eq "exits non-zero while blocked" "$RC" 1
-assert_eq "keeps the foreign skill" "$(cat "$H/.gemini/config/skills/t-ship/SKILL.md")" "owned elsewhere"
-assert_absent "marks nothing it does not own" "$H/.gemini/config/skills/t-ship/.toliki-install"
-assert_contains "reports the blocker" "$OUT" "~/.gemini/config/skills/t-ship exists and wasn't installed by this setup"
-assert_exists "still installs the other Antigravity skills" "$H/.gemini/config/skills/t-spec/SKILL.md"
-assert_eq "leaves the rest of the Antigravity config alone" "$(cat "$H/.gemini/config/config.json")" '{"keep":true}'
-assert_installed "$H/.claude/skills" "Claude is still installed"
 
 H="$TMP/file"
 mkdir -p "$H/.agents"

@@ -2,11 +2,10 @@
 set -euo pipefail
 
 # `./setup.sh` — releases the local epic skills (skills/epic/t-*) into Claude
-# Code's, Codex's and Antigravity's user skill directories as self-contained
-# copies of this checkout's committed HEAD, and the agents (agents/*.md) into
-# Claude Code's and Codex's user agent directories. Uncommitted work is never
-# installed, so the repo can be developed freely and released by committing
-# and re-running setup.
+# Code's and Codex's user skill directories as self-contained copies of this
+# checkout's committed HEAD, and the agents (agents/*.md) into their user agent
+# directories. Uncommitted work is never installed, so the repo can be
+# developed freely and released by committing and re-running setup.
 #
 # Each installed skill directory carries a marker naming its source commit, and
 # each installed agent file ends with a marker line that does. Setup overwrites
@@ -23,11 +22,11 @@ usage() {
 Usage: ./setup.sh
 
 Installs the local epic skills (t-spec, t-architect, t-code, t-review, t-ship,
-t-live, t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code),
-~/.agents/skills (Codex) and ~/.gemini/config/skills (Antigravity), as copies,
-and the lead agent into ~/.claude/agents (Claude Code) and ~/.codex/agents
-(Codex). Uncommitted changes are not installed: commit, then re-run to release.
-Removes copies of skills and agents that no longer exist.
+t-live, t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code)
+and ~/.agents/skills (Codex), as copies, and the lead agent into
+~/.claude/agents (Claude Code) and ~/.codex/agents (Codex). Uncommitted changes
+are not installed: commit, then re-run to release. Removes copies of skills and
+agents that no longer exist.
 
 It reports what it changed and the steps only you can do; it exits non-zero
 while any of those steps is left.
@@ -66,7 +65,7 @@ ours_file() { # file
 }
 
 say "prerequisites"
-for cli in claude codex agy; do
+for cli in claude codex; do
   if command -v "$cli" >/dev/null 2>&1; then
     ok "$cli found"
   else
@@ -228,9 +227,6 @@ install_agents "$STAGE/agents/claude" "$HOME/.claude/agents" "~/.claude/agents" 
 say "Codex"
 install_skills "$HOME/.agents/skills" "~/.agents/skills"
 install_agents "$STAGE/agents/codex" "$HOME/.codex/agents" "~/.codex/agents" toml
-
-say "Antigravity"
-install_skills "$HOME/.gemini/config/skills" "~/.gemini/config/skills"
 
 say "summary"
 if [[ ${#CHANGES[@]} -eq 0 ]]; then
