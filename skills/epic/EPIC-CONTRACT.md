@@ -6,14 +6,18 @@ contract into target projects.
 
 ## Transitions and questions
 
-Perform the invoked skill only; a phase never invokes another. Run by hand,
-each phase discusses its result and stops, and the human chooses what follows.
-Only t-epic sequences phases: one interactive session that talks to the human,
-delegates coding and review to subagents, and stops for the human at the gates
-it defines. Use decisions already agreed in the conversation, and record each
-decision in the owning document before handing over. Do not invent
-requirements or expand into rare edge cases without the user's agreement.
-Project instructions still apply.
+Perform the invoked skill only; a phase never invokes another. Run by hand, each
+phase discusses its result and stops, and the human chooses what follows. Only
+t-epic sequences phases: one session that runs the epic on its own for its
+caller, delegates coding and review to subagents, and stops only for the spec's
+approval and at the escalations it defines. Its caller is whoever invoked it,
+the human or a session that stands in for the human on their delegation. The
+caller plays the human's part: where this contract or a skill run under t-epic
+says the human, the caller is meant, and what the caller decides counts as the
+human's decision and is recorded under the caller's name. Use decisions already
+agreed in the conversation, and record each decision in the owning document
+before handing over. Do not invent requirements or expand into rare edge cases
+without the user's agreement. Project instructions still apply.
 
 Where a phase would ask the human to choose and one option is favoured, run by
 hand or under t-epic, it takes its recommended answer, records it in its
@@ -31,13 +35,7 @@ These stay the human's and are never taken on a recommendation:
   approved or handed over, an ambiguous requirement found later included;
 - the full verification command when the project does not name exactly one,
   since it defines green;
-- a red baseline, and two unsuccessful repair attempts against the same
-  failure;
-- every acceptance this contract reserves for the human: accepting, deferring
-  or rejecting a blocker or major, an unmet requirement, an open decision or
-  an unreviewed change, while t-epic's deferral of a minor on its triage
-  proposal stays as below;
-- what follows once t-epic's two code rounds are spent;
+- accepting an unmet requirement or an unreviewed change;
 - pushing main, which only t-live does, on the human's invocation;
 - every live check, which runs only as the human approved it, with the spec
   under t-epic while its approved copy still matches and otherwise on t-live's
@@ -51,6 +49,17 @@ These stay the human's and are never taken on a recommendation:
   checkout's state, `spec.md` differing from the approved copy, and a title
   collision.
 
+These no phase takes on its own recommendation either. Run by hand they are the
+human's; under t-epic, t-epic settles each on its own recommendation, as its
+skill describes, and stops for its caller only where its escalations say so:
+
+- a red baseline, and two unsuccessful repair attempts against the same
+  failure;
+- accepting, deferring or rejecting a finding that is no unmet requirement, or
+  an open decision;
+- a dispute of a finding;
+- what follows once t-epic's two code rounds are spent.
+
 Ask the human one question at a time and wait for the answer before the next,
 since an answer can settle or change later questions. When the harness offers a
 tool that asks the user a question with selectable answers, ask through it
@@ -59,6 +68,8 @@ answer first marked as recommended when you lean one way, add the realistic
 alternatives, and leave room for an answer in the human's own words. Without
 such a tool, ask the same way in plain text. Questions are for decisions the
 human owns, not for routine permission or for presenting a handover to discuss.
+t-epic asks its caller only through the stop report its skill defines, never
+through such a tool, since its caller may be a session.
 
 A phase is delegated only when its brief says it is delegated by t-epic, which
 runs it as a subagent. A delegated phase cannot reach the human, so it differs
@@ -67,20 +78,20 @@ it returns each answer it took on its recommendation with its question. It stops
 mid-work instead and returns the question unanswered, with its recommendation
 when it has one, only when no option is favoured, when the answer would change
 `spec.md`, an ambiguous requirement included, when only the human can act, such
-as to log in, when the choice stays the human's above, or when its skill or
-t-epic names the case as one for the human: a red baseline that `spec.md` does
-not record as this epic's to fix, two unsuccessful repair attempts against the
-same failure, a dispute of a finding, or a reviewer that cannot proceed. t-epic
-answers that question or asks the human, as t-epic describes, logs it and
-resumes the phase with it; the phase records the answer in its own handover. It
-returns only its status, change key, verification result, questions and
-problems, since the details belong in its handover, and it never messages
-another agent. A problem is anything outside the change that failed or that the
-phase worked around, such as an install step that errored, a tool that did not
-work or a credential that was refused: it returns one line for each, what failed
-and what it did instead, or says there were none, since a problem worked around
-in silence looks to t-epic like a clean run. Returning a problem never stands in
-for a stop above and never makes a failed check pass.
+as to log in, when the choice is on either list above, or when its skill or
+t-epic names the case as one a phase does not settle: a red baseline that
+`spec.md` does not record as this epic's to fix, two unsuccessful repair
+attempts against the same failure, a dispute of a finding, or a reviewer that
+cannot proceed. t-epic answers that question or stops for its caller, as t-epic
+describes, logs it and resumes the phase with it; the phase records the answer
+in its own handover. It returns only its status, change key, verification
+result, questions and problems, since the details belong in its handover, and it
+never messages another agent. A problem is anything outside the change that
+failed or that the phase worked around, such as an install step that errored, a
+tool that did not work or a credential that was refused: it returns one line for
+each, what failed and what it did instead, or says there were none, since a
+problem worked around in silence looks to t-epic like a clean run. Returning a
+problem never stands in for a stop above and never makes a failed check pass.
 
 Each skill acts directly in the current agent session or subagent, whichever
 harness runs it. Outside t-epic, subagents are optional when the user
@@ -198,13 +209,13 @@ cd <worktree> && <command> > <worktree>/.epics/<title>/verification.log 2>&1
 
 | File | Owner and purpose |
 | --- | --- |
-| `spec.md` | spec: the assumptions taken on its recommendation first, numbered `A1`, `A2` apart from the requirements, an answer that settles behavior also written as a numbered requirement, numbered requirements, the live checks `L1`, `L2` with their environment and the requirements not checked live, a statement of real use, a code map of `file:line` pointers to the existing code the change meets, clarifications, accepted scope and deferrals; under t-epic, the human's approval, with the approved copy in `spec.approved.md` |
+| `spec.md` | spec: the assumptions taken on its recommendation first, numbered `A1`, `A2` apart from the requirements, an answer that settles behavior also written as a numbered requirement, numbered requirements, the live checks `L1`, `L2` with their environment and the requirements not checked live, a statement of real use, a code map of `file:line` pointers to the existing code the change meets, clarifications, accepted scope and deferrals; under t-epic, its caller's approval, with the approved copy in `spec.approved.md` |
 | `architecture.md` | architect: optional design, files or modules, contracts, open decisions |
 | `code.md` | code: a `## Summary` of the design as built first, then implementation, the test, live check or `file:line` that shows each numbered requirement, `Verified:` lines, each repair's change or dispute, outstanding work |
 | `verification.log` | code and ship: the output of the latest full verification run, t-epic's baseline included, which each run replaces |
 | `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines, its `Excluded:` lines, and a full review's `Requirement` lines last |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
-| `ship.md` | ship: `Accepted:` lines, including those t-epic writes at triage, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
+| `ship.md` | ship: `Accepted:` lines, including those t-epic writes, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
 | `epic-log.md` | t-epic: an append-only log of its decisions, guard values, baseline, triages, code rounds, problems and stops |
 | `live.md` | live: in the archive `<main>/.epics/<title>/releases/<commit>/`, the push, the deploy and each live check's result |
 
@@ -308,7 +319,7 @@ Requirement <n>: <met | unmet | unproven | live>; <the test or file:line that sh
 Each acceptance is a line in `ship.md`:
 
 ```text
-Accepted: <finding ID, unmet requirement, open decision, or unreviewed change>; change <fingerprint> spec <spec-hash>; by <the human | t-epic's proposal>; <their words, or the reason>
+Accepted: <finding ID, unmet requirement, open decision, or unreviewed change>; change <fingerprint> spec <spec-hash>; by <the human | t-epic's caller | t-epic's recommendation>; <their words, or the reason>
 ```
 
 ## Ship's authority and the current review
@@ -330,8 +341,11 @@ review is missing or stale, say whether the code or the spec moved and let the
 human choose another review or acceptance of the unreviewed state; under t-epic,
 t-epic launches a check when only the code moved and a full review when the spec
 moved. Record every acceptance in `ship.md` as an `Accepted:` line with the
-change key it covers, for a finding that of the last round in `review.md`. Only
-a minor finding can be accepted on t-epic's triage proposal; every other
-acceptance is the human's explicit decision. An acceptance never applies to
-another key, except that an accepted finding stays accepted through each later
-check in the chain that lists it as carried.
+change key it covers, for a finding that of the last round in `review.md`. Run
+by hand, every acceptance is the human's explicit decision. Under t-epic, t-epic
+records one on its own recommendation only where its skill allows, for a finding
+or an open decision, and never for an unmet requirement, the finding a
+`Requirement` line marks `unmet` included, or for an unreviewed change: those
+only its caller accepts, written as t-epic names the caller. An acceptance never
+applies to another key, except that an accepted finding stays accepted through
+each later check in the chain that lists it as carried.

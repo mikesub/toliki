@@ -94,4 +94,5 @@ Report each check. For a `fail` or a `not run`, the decision is the human's:
 never revert, push again, redeploy or start a fix on your own.
 
 Run within t-epic's session, t-epic invokes this only once the epic has
-shipped and the human has said to push.
+shipped and its caller has explicitly said to push; what this skill asks or
+shows the human goes to that caller through t-epic's stop report.

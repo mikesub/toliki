@@ -28,9 +28,10 @@ there is nothing to ship. If a rebase is in progress, continue with step 3.
    requirement, or whose requirement a `Not checked live:` line lists, which
    counts as unmet too, and any open decisions in the handovers; each needs an
    `Accepted:` line in `ship.md` that still applies: the human's explicit
-   acceptance, or for a minor finding t-epic's deferral on its triage
-   proposal, and `code.md` dispositions never clear a finding. Such
-   acceptances t-epic recorded at triage count; do not ask again.
+   acceptance, or one by t-epic's recommendation, which never clears an unmet
+   requirement, the finding a `Requirement` line marks `unmet` included, or an
+   unreviewed change; `code.md` dispositions never clear a finding. Acceptances
+   t-epic recorded count; do not ask again.
 2. Commit. If `git -C <worktree> status --porcelain --untracked-files=all`
    lists untracked files, stop and ask the human to stage, move or ignore
    them. Commit every tracked edit, which is exactly what the fingerprint

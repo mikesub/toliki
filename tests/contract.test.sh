@@ -23,7 +23,8 @@ set -euo pipefail
 # only on t-epic's green Baseline: line for the current base and command, an
 # install at spec time must leave an empty change empty and an existing
 # change's key unmoved, and triage spends a code round only on an open blocker
-# or major, deferring minors alone. An Excluded: line is no finding and needs
+# or major, deferring minors alone, and an acceptance on t-epic's
+# recommendation never clears an unmet requirement. An Excluded: line is no finding and needs
 # no acceptance, and behavior a spec takes as an assumption is also a numbered
 # requirement a full review must cover. A baseline whose fingerprint moved is
 # not logged. A Requirement line marked live passes only on a live check the
@@ -385,18 +386,19 @@ else
 fi
 
 # Findings: only a recorded acceptance clears a finding, and the landing gate
-# checks findings, unmet requirements and open decisions alike. t-epic's triage
-# proposal can accept only a minor finding; every other acceptance, a blocker's
-# or major's included, is the human's.
+# checks findings, unmet requirements and open decisions alike. By hand every
+# acceptance is the human's; t-epic may record one on its own recommendation,
+# but never for an unmet requirement or an unreviewed change, which only its
+# caller accepts.
 if grep -qF '`code.md` dispositions' "$PROSE/t-ship/SKILL.md" &&
   grep -qF 'never clear a finding' "$PROSE/t-ship/SKILL.md" &&
   ! grep -qi -e 'silently clear' -e 'Resolve outstanding human' "$PROSE/t-ship/SKILL.md" &&
-  grep -qF 'human'"'"'s explicit acceptance, or for a minor finding t-epic'"'"'s deferral on' "$PROSE/t-ship/SKILL.md" &&
-  grep -qF 'Only a minor finding can be accepted on t-epic'"'"'s triage proposal; every other acceptance is the human'"'"'s' "$PROSE/EPIC-CONTRACT.md" &&
+  grep -qF 'human'"'"'s explicit acceptance, or one by t-epic'"'"'s recommendation, which never clears an unmet requirement, the finding a `Requirement` line marks `unmet` included, or an unreviewed change' "$PROSE/t-ship/SKILL.md" &&
+  grep -qF 'Run by hand, every acceptance is the human'"'"'s explicit decision. Under t-epic, t-epic records one on its own recommendation only where its skill allows, for a finding or an open decision, and never for an unmet requirement, the finding a `Requirement` line marks `unmet` included, or for an unreviewed change: those only its caller accepts' "$PROSE/EPIC-CONTRACT.md" &&
   grep -qF 'open finding, unmet requirement and open decision has a recorded acceptance' "$PROSE/t-ship/SKILL.md"; then
-  ok_test "only a recorded acceptance clears findings, and t-epic's proposal accepts only minors"
+  ok_test "only a recorded acceptance clears findings, and t-epic's recommendation never accepts an unmet requirement"
 else
-  nok "ship can clear findings without a recorded acceptance, or t-epic's proposal can accept a blocker or major"
+  nok "ship can clear findings without a recorded acceptance, or t-epic's recommendation can accept an unmet requirement"
 fi
 
 # Review independence: a builder session never writes the review, the reviewer
@@ -1149,7 +1151,7 @@ owns() { # owner under $BUNDLE, its literal line or lines, which share a prefix
   done
 }
 owns EPIC-CONTRACT.md 'Verified: exit <status>; change <fingerprint> spec <spec-hash>; command <command>'
-owns EPIC-CONTRACT.md 'Accepted: <finding ID, unmet requirement, open decision, or unreviewed change>; change <fingerprint> spec <spec-hash>; by <the human | t-epic'"'"'s proposal>; <their words, or the reason>'
+owns EPIC-CONTRACT.md 'Accepted: <finding ID, unmet requirement, open decision, or unreviewed change>; change <fingerprint> spec <spec-hash>; by <the human | t-epic'"'"'s caller | t-epic'"'"'s recommendation>; <their words, or the reason>'
 owns EPIC-CONTRACT.md '## Round <n>: <full review | repair check | rebase check>'
 owns EPIC-CONTRACT.md 'From: change <fingerprint> spec <spec-hash>'
 owns EPIC-CONTRACT.md 'Base: <commit>'
@@ -1168,13 +1170,17 @@ owns EPIC-CONTRACT.md 'Baseline: exit <status>; base <commit>; command <command>
 owns EPIC-CONTRACT.md 'Excluded: <trigger> -> <consequence>; <the real-use statement that excludes it, or "no caller reaches it">'
 owns t-ship/SKILL.md 'Commit: <commit>'
 owns t-ship/SKILL.md 'Left uncopied: <path>; <the command that recreates it, or its match in <main>>'
-owns t-epic/SKILL.md 'Decision: <what was asked> -> <the answer>; by <the human | recommendation>'
+owns t-epic/SKILL.md 'Decision: <what was asked> -> <the answer>; by <caller | recommendation>'
 owns t-epic/SKILL.md 'Guard: <before | after> <skill and mode>; change <fingerprint> spec <spec-hash>; main <guard hash>'
 owns t-epic/SKILL.md 'Triage: round <n>; fix <IDs>; defer <IDs>'
 owns t-epic/SKILL.md 'Code round: <k>'
 owns t-epic/SKILL.md 'Problem: <skill and mode>; <what failed> -> <what the phase did instead>'
-owns t-epic/SKILL.md 'Stop: <why you stopped for the human>'
-grep -qF 'append `Approved for t-epic on <date>` to `spec.md`' "$PROSE/t-epic/SKILL.md" ||
+owns t-epic/SKILL.md 'Stop: <approval | escalation | integrity | blocked | done>'
+owns t-epic/SKILL.md 'Question: <one question>'
+owns t-epic/SKILL.md 'Options: <each, one line>'
+owns t-epic/SKILL.md 'Recommendation: <option and why, or "none">'
+owns t-epic/SKILL.md 'Why escalated: <one-way door | no favourite | spec meaning | integrity | blocked>'
+grep -qF 'append `Approved for t-epic on <date> by <caller>` to `spec.md`' "$PROSE/t-epic/SKILL.md" ||
   drift="$drift [t-epic: approval line]"
 if [[ -z "$drift" ]]; then
   ok_test "every record a gate reads is one literal line in its owner's code block"
@@ -1187,8 +1193,8 @@ missing=""
 for phrase in '`code.md` must open with its `## Summary`, and its last `Verified:` line must show `exit 0` and the change key you compute' \
   'confirm from its round lines its mode, a check'"'"'s `From:` key, a `Change key:` equal to the one you computed before launching it' \
   'and in a full review a `Requirement` line for every numbered requirement in `spec.md`, each `live` line citing a live check in `spec.md` that names that requirement, which no `Not checked live:` line lists. Otherwise the round is void' \
-  'and the live checks with their environment. Ask the human to approve the spec and wait' \
-  'write each deferral as an `Accepted:` line by t-epic'"'"'s proposal'; do
+  'and the live checks with their environment. Then stop for approval' \
+  'write each deferral, and your answer to each open decision in the handovers, as an `Accepted:` line by t-epic'"'"'s recommendation'; do
   grep -qF -- "$phrase" "$PROSE/t-epic/SKILL.md" || missing="$missing [t-epic: $phrase]"
 done
 for phrase in 'List the last round'"'"'s finding lines marked `open` or `carried`, unmet requirements included' \
@@ -1306,9 +1312,9 @@ review="$TMP/review.md" ship="$TMP/ship.md"
 before_acceptance="$(unaccepted "$review" "$ship")"
 {
   fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R3' fingerprint=1111111111111111111111111111111111111111 \
-    spec-hash="$spec" "the human | t-epic's proposal=the human" "their words, or the reason=keep it as is"
+    spec-hash="$spec" "the human | t-epic's caller | t-epic's recommendation=the human" "their words, or the reason=keep it as is"
   fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R2' fingerprint=2222222222222222222222222222222222222222 \
-    spec-hash="$spec" "the human | t-epic's proposal=t-epic's proposal" "their words, or the reason=unlikely path"
+    spec-hash="$spec" "the human | t-epic's caller | t-epic's recommendation=t-epic's recommendation" "their words, or the reason=unlikely path"
 } >"$ship"
 if round_is "$review" 'repair check' "$K1" "$K2" && ! round_is "$review" 'full review' - "$K2" &&
   ! round_is "$review" 'repair check' "$K1" "$K1" && ! round_is "$review" 'repair check' "$K2" "$K2"; then
@@ -1413,11 +1419,51 @@ fi
 : >"$reqs/ship.md"
 before_acceptance="$(unaccepted_requirements "$reqs/spec.md" "$reqs/short-checked.md" "$reqs/ship.md")"
 fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=Requirement 4' fingerprint=2222222222222222222222222222222222222222 \
-  spec-hash="$spec" "the human | t-epic's proposal=the human" "their words, or the reason=checked it myself" >"$reqs/ship.md"
+  spec-hash="$spec" "the human | t-epic's caller | t-epic's recommendation=the human" "their words, or the reason=checked it myself" >"$reqs/ship.md"
 if [[ "$before_acceptance" == '4 ' && -z "$(unaccepted_requirements "$reqs/spec.md" "$reqs/short-checked.md" "$reqs/ship.md")" ]]; then
   ok_test "ship takes a requirement the full review left out for unmet until it is accepted"
 else
   nok "ship's step 1 missed a requirement the full review left out (before: $before_acceptance)"
+fi
+# An unmet requirement is its caller's alone to accept under t-epic: the
+# finding a Requirement line marks unmet, while the last round still has it
+# open or carried, is cleared by no Accepted: line on t-epic's recommendation.
+# Stop case: t-epic's own acceptance of the unmet requirement's finding leaves
+# it uncleared. Pass cases: the human's acceptance clears it, so does that of a
+# caller standing in for them, t-epic's own acceptance clears a finding that is
+# no unmet requirement, and a resolved finding needs none.
+BY_OWN="$(fill "${ACCEPTED#*; by }" "the human | t-epic's caller | t-epic's recommendation=t-epic's recommendation")"
+BY_OWN="; by ${BY_OWN%%;*};"
+unmet_findings() { last_full "$1" | sed -n "s/^${REQUIREMENT%%<n>*}[^:]*: unmet; \(.*\)/\1/p"; } # review.md
+uncleared_unmet() { # review.md, ship.md: open unmet-requirement findings accepted by no one but t-epic
+  local id
+  for id in $(unmet_findings "$1"); do
+    last_round "$1" | grep -qE "^$id (blocker|major|minor) (open|carried): " || continue
+    grep "^${ACCEPTED%%<*}$id;" "$2" | grep -qvF -- "$BY_OWN" || printf '%s ' "$id"
+  done
+}
+accept() { # ship.md, finding ID, who
+  fill "$ACCEPTED" "finding ID, unmet requirement, open decision, or unreviewed change=$2" fingerprint=1111111111111111111111111111111111111111 \
+    spec-hash="$spec" "the human | t-epic's caller | t-epic's recommendation=$3" "their words, or the reason=as discussed" >>"$1"
+}
+for who in own human caller; do : >"$reqs/ship-$who.md"; done
+accept "$reqs/ship-own.md" R1 "t-epic's recommendation"
+accept "$reqs/ship-own.md" R2 "t-epic's recommendation"
+accept "$reqs/ship-human.md" R1 'the human'
+accept "$reqs/ship-caller.md" R1 "lead, on the owner's delegation"
+if [[ "$BY_OWN" == "; by t-epic's recommendation;" && "$(unmet_findings "$reqs/complete.md")" == R1 &&
+  "$(uncleared_unmet "$reqs/complete.md" "$reqs/ship-own.md")" == 'R1 ' &&
+  -z "$(unaccepted "$reqs/complete.md" "$reqs/ship-own.md")" ]]; then
+  ok_test "t-epic's own acceptance clears a major but never the finding of an unmet requirement"
+else
+  nok "an unmet requirement was cleared on t-epic's recommendation (uncleared: $(uncleared_unmet "$reqs/complete.md" "$reqs/ship-own.md"))"
+fi
+if [[ -z "$(uncleared_unmet "$reqs/complete.md" "$reqs/ship-human.md")" &&
+  -z "$(uncleared_unmet "$reqs/complete.md" "$reqs/ship-caller.md")" &&
+  -z "$(uncleared_unmet "$reqs/checked.md" "$reqs/ship-own.md")" ]]; then
+  ok_test "the human's or the caller's acceptance clears an unmet requirement, and a resolved one needs none"
+else
+  nok "an unmet requirement its caller accepted, or one a repair resolved, still blocked ship"
 fi
 
 # Baseline: t-epic logs its spec-time baseline as the contract's Baseline: line,
@@ -1487,7 +1533,7 @@ fi
 # forces a code round, and a small, local minor is fixed only in such a round.
 # Pass case: a round with a major forces one. Stop cases: minors alone, and a
 # carried major the human accepted, force none; t-epic defers every minor on
-# its proposal, and ship then finds nothing unaccepted.
+# its recommendation, and ship then finds nothing unaccepted.
 forced() { # review.md, ship.md: the blockers and majors that force a code round
   local id
   for id in $(last_round "$1" | awk '$2 ~ /^(blocker|major)$/ && $3 ~ /^(open|carried):$/ { print $1 }'); do
@@ -1505,7 +1551,7 @@ mkdir -p "$triage"
 : >"$triage/ship.md"
 forced_first="$(forced "$triage/review.md" "$triage/ship.md")"
 fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R3' fingerprint=1111111111111111111111111111111111111111 \
-  spec-hash="$spec" "the human | t-epic's proposal=the human" "their words, or the reason=leave it" >"$triage/ship.md"
+  spec-hash="$spec" "the human | t-epic's caller | t-epic's recommendation=the human" "their words, or the reason=leave it" >"$triage/ship.md"
 {
   round 2 'repair check' "$K1" base1 "$K2"
   finding R1 major resolved
@@ -1516,10 +1562,10 @@ fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed ch
 forced_second="$(forced "$triage/review.md" "$triage/ship.md")"
 before_deferral="$(unaccepted "$triage/review.md" "$triage/ship.md")"
 fill "$ACCEPTED" 'finding ID, unmet requirement, open decision, or unreviewed change=R4' fingerprint=2222222222222222222222222222222222222222 \
-  spec-hash="$spec" "the human | t-epic's proposal=t-epic's proposal" "their words, or the reason=minor alone" >>"$triage/ship.md"
+  spec-hash="$spec" "the human | t-epic's caller | t-epic's recommendation=t-epic's recommendation" "their words, or the reason=minor alone" >>"$triage/ship.md"
 if [[ "$forced_first" == 'R1 R3 ' && -z "$forced_second" && "$before_deferral" == 'R4 ' &&
   -z "$(unaccepted "$triage/review.md" "$triage/ship.md")" ]]; then
-  ok_test "only an open blocker or major forces a code round, and minors alone are deferred on t-epic's proposal"
+  ok_test "only an open blocker or major forces a code round, and minors alone are deferred on t-epic's recommendation"
 else
   nok "triage misjudged a code round (first: $forced_first; second: $forced_second; before deferral: $before_deferral)"
 fi
@@ -1839,7 +1885,7 @@ else
 fi
 
 # The checks run only as the human approved them: under t-epic the spec's
-# approval line, but only while the archive's spec.approved.md is identical to
+# approval line, which names the caller who approved, but only while the archive's spec.approved.md is identical to
 # its spec.md, and otherwise t-live's Approved: line in live.md. Pass cases: an
 # approved spec whose approved copy matches, and a spec without the line plus
 # an Approved: line. Stop cases, each without an Approved: line: no approval
@@ -1852,7 +1898,7 @@ may_run_checks() { # archive dir holding spec.md, maybe spec.approved.md and liv
 }
 appr="$TMP/approval"
 for dir in matching hand asked differs no-copy; do mkdir -p "$appr/$dir"; done
-printf '1. Saved searches are listed.\n\nApproved for t-epic on 2026-11-26\n' >"$appr/matching/spec.md"
+printf '1. Saved searches are listed.\n\nApproved for t-epic on 2026-11-26 by the human\n' >"$appr/matching/spec.md"
 cp "$appr/matching/spec.md" "$appr/matching/spec.approved.md"
 printf '1. Saved searches are listed.\n' >"$appr/hand/spec.md"
 cp "$appr/hand/spec.md" "$appr/asked/spec.md"
@@ -1860,7 +1906,7 @@ fill "$APPROVED" 'the checks approved=L1' "the human's words=run L1 on productio
 cp "$appr/matching/spec.md" "$appr/differs/spec.approved.md"
 { cat "$appr/matching/spec.md"; printf 'L2: requirements 1\nOpen /searches and share one.\n'; } >"$appr/differs/spec.md"
 cp "$appr/matching/spec.md" "$appr/no-copy/spec.md"
-grep -q 'Approved for t-epic on <date>' "$BUNDLE/t-epic/SKILL.md" || appr_fail=yes
+grep -q 'Approved for t-epic on <date> by <caller>' "$BUNDLE/t-epic/SKILL.md" || appr_fail=yes
 if [[ -n "$APPROVED" && -z "${appr_fail:-}" ]] && may_run_checks "$appr/matching" && may_run_checks "$appr/asked"; then
   ok_test "live checks run on an approval line whose approved copy matches, or on the human's Approved: line"
 else

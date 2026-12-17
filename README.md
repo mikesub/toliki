@@ -6,11 +6,11 @@ Seven agent skills for a human-led coding workflow on your own machine. Each
 feature ("epic") goes through phases — spec, optional architecture, code,
 independent review, ship, and once you say push, live checks — and the agent
 does the Git work with plain `git` commands the skills spell out. Run the phases
-yourself, or run **t-epic** and stay in one session where you approve the spec
-and it decides the rest on its own recommendations, stopping for you only at
-escalations. Works in any agent harness that loads `SKILL.md` skills; setup
-wires Claude Code, Codex and Antigravity, and t-epic needs a harness with
-subagents.
+yourself, or hand the request to **t-epic**, which runs the epic on its own: it
+writes the spec and stops once for your approval, then decides the rest on its
+own recommendations, stopping only at escalations. Works in any agent harness
+that loads `SKILL.md` skills; setup wires Claude Code, Codex and Antigravity,
+and t-epic needs a harness with subagents.
 
 ```text
 t-spec -> [t-architect] -> t-code -> t-review -> t-ship -> [t-live]
@@ -21,49 +21,60 @@ t-spec -> [t-architect] -> t-code -> t-review -> t-ship -> [t-live]
 No phase starts the next one. Each phase takes its recommended answer where one
 option is favoured and lists those answers for you to overrule; it asks you only
 when no option is favoured, when only you can act, or for a decision the
-contract keeps for you, such as approving a spec or accepting a blocker. Run by
-hand, you read each handover and choose what happens next; t-epic does that
-sequencing for you. See the [skills overview](skills/epic/README.md) and the
-[shared contract](skills/epic/EPIC-CONTRACT.md) for the exact rules.
+contract keeps for you, such as approving a spec or accepting an unmet
+requirement. Run by hand, you read each handover and choose what happens next;
+t-epic does that sequencing for you. See the [skills
+overview](skills/epic/README.md) and the [shared
+contract](skills/epic/EPIC-CONTRACT.md) for the exact rules.
 
 ## One session per epic
 
-`/t-epic` runs in the main checkout. You agree the spec with it and approve it:
-it writes its recommended answers into the spec as numbered assumptions for you
-to strike or change, asks you only what has no favoured option or stays yours,
-and never approves the spec itself. It has no architecture phase: to discuss the
+`/t-epic` with your request runs in the main checkout and works on its own,
+with no discussion. It writes the spec from the request, its recommended answers
+as numbered assumptions for you to strike or change, installs dependencies and
+runs the full verification once as a baseline, and then stops once for your
+approval, showing the assumptions, each question it has no favoured answer to,
+each one-way door the change includes and a red baseline when there is one. It
+never approves the spec itself. It has no architecture phase: to discuss the
 design before coding, run t-spec and then t-architect by hand, in a session of
 their own, before starting t-epic, which picks up that spec for your approval.
-While you are still there, t-epic installs dependencies and runs the full
-verification once as a baseline, so a red baseline comes up before you approve,
-not after. A subagent writes the code, shows each numbered requirement by a
+After approval a subagent writes the code, shows each numbered requirement by a
 test, and writes the verification result and, at the top of `code.md`, a
 one-page summary of the design as built. A fresh reviewer subagent, briefed with
 nothing but the epic and its worktree, reviews the change. t-epic triages the
-findings at once on its own proposal: fix every blocker and major, and with them
-each small, local minor; with only minors left, it defers them all and ships,
-and its report lists each one. It shows you the triage and applies it without
-asking. The coder fixes each finding marked fix or disputes it with evidence; a
-disputed blocker or major comes to you at once, with the reviewer's claim and
-the coder's evidence side by side. A fresh reviewer checks only what the repair
-changed. Then t-epic ships.
+findings at once on its own recommendation: fix every blocker and major, and
+with them each small, local minor; with only minors left, it defers them all and
+ships, and its report lists each one. The coder fixes each finding marked fix or
+disputes it with evidence, and t-epic settles the dispute with the reviewer's
+claim and the coder's evidence side by side, rejecting a finding only on
+evidence that it is wrong. A fresh reviewer checks only what the repair changed.
+Then t-epic ships.
 
 After approval the subagents take their own recommendations and report each
 answer they took; t-epic logs it and steps in only when it would have answered
-differently. It asks you only when no option is favoured or the answer would
-change the spec, before it would accept, defer or reject a blocker or major, and
-when a safety check stops it; where the harness can notify you, it does so at
-each stop and once it has shipped. It appends every decision to an `epic-log.md`
-beside the handovers, and its report lists your decisions and, separately, every
-one taken on a recommendation. A subagent also returns anything around it that
-failed or that it worked around, such as a tool that did not work; t-epic logs
-each and lists them in its report. Once it has shipped and you say push, t-epic runs
-t-live: it pushes main, waits for the deploy and runs the spec's live checks.
+differently. It stops for you only at an escalation: a one-way door the approved
+spec does not state, which a revert and redeploy cannot undo (destroying or
+rewriting stored data, breaking a contract deployed clients still use, anything
+that goes public on push, production data or config, messages to real people, a
+new third party that receives user data, pricing or limits); a choice that
+matters with no favoured option; a change to the spec's meaning, a requirement
+left unmet included; and a safety check that fails. Each stop ends its turn with
+a short stop report, the question, the options, its recommendation and why it
+escalated, and you answer by continuing the session. A lead session that stands
+in for you can call t-epic the same way, as a subagent, and its approval is
+recorded under its name, on your delegation. It appends every decision to an
+`epic-log.md` beside the handovers, and its report lists your decisions and,
+separately, every one taken on a recommendation. A subagent also returns
+anything around it that failed or that it worked around, such as a tool that did
+not work; t-epic logs each and lists them in its report. t-epic never pushes on
+its own: only when your request or a later answer says to push does it run
+t-live, which pushes main, waits for the deploy and runs the spec's live checks.
 
 The review cannot loop by itself. There is one full review per epic. Later
-checks judge only the repair's own diff and carry everything else forward. The
-triage proposal never lets a blocker or major go unfixed, and after two code
-rounds t-epic stops and asks you.
+checks judge only the repair's own diff and carry everything else forward.
+Triage never lets a blocker or major go unfixed, and after two code rounds
+t-epic may take one more, once; then it accepts what remains, never an unmet
+requirement, or stops and keeps the worktree.
 
 ## How an epic runs
 
@@ -86,7 +97,7 @@ rounds t-epic stops and asks you.
   when a live check in the spec names it and the code implements it. Each
   finding names a path a real user or caller can take; a case the spec's real
   use rules out, or no caller reaches, is listed as excluded rather than rated,
-  and t-epic shows you every one.
+  and t-epic's report lists every one.
 - **t-ship** makes one commit, re-verifies it, and fast-forwards local `main`
   (`--ff-only`) only when the review's fingerprint still matches the change, or
   you explicitly accept unreviewed code. It then archives the handovers and

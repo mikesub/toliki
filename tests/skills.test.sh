@@ -5,20 +5,23 @@ set -euo pipefail
 # reaches the shared contract through its own directory, and names no specific
 # agent harness, so one copy works in any harness that loads SKILL.md skills;
 # the contract asks the human one question at a time, through the harness's
-# question tool when it has one; t-epic keeps the spec as the human's gate and
-# decides the rest on its recommendations, keeps an append-only log, and states
-# delegation in every brief; code.md carries the design summary, and a repair
+# question tool when it has one; t-epic runs on its own for its caller, the
+# human or a session standing in for them, keeps the spec as the caller's gate,
+# decides the rest on its recommendations, stops only at its escalations, each
+# with a stop report, keeps an append-only log, and states delegation in every
+# brief; code.md carries the design summary, and a repair
 # answers findings by fixing or disputing them. t-epic has no architecture
 # phase, t-code settles a wide change's approach before implementing, the spec
 # numbers its requirements for good. The coder meets the reviewer's bar before its final run, and required
 # behavior is met only on a test that runs the code, while appearance and
 # removal are owed no test and a test that reads source text counts for
-# nothing; t-epic settles the baseline while the human
-# is there; a delegated phase takes its own recommendations and
+# nothing; t-epic settles the baseline before the approval
+# stop; a delegated phase takes its own recommendations and
 # stops only at the cases the contract lists, and returns the problems it
-# worked around, which t-epic logs; t-epic notifies at each stop,
+# worked around, which t-epic logs; t-epic sends no notification,
 # spends no code round on minors alone, and the spec carries a code map. Every
-# phase takes its favoured choice, with one list of what stays the human's;
+# phase takes its favoured choice, with one list of what stays the human's and
+# one of what t-epic settles in their place;
 # t-spec writes assumptions; findings need a real path and are judged against
 # the spec's statement of real use. Nothing but t-live drives a browser: the
 # spec carries live checks that only look or act inside the app, a
@@ -102,13 +105,13 @@ else
 fi
 
 # t-epic keeps the builder out of its own session, briefs fresh reviewers with
-# nothing a builder wrote, gates delegation on the human's approval, proposes
+# nothing a builder wrote, gates delegation on its caller's approval, decides
 # only fix or defer at triage, and bounds code rounds instead of re-reviewing.
 E="$PROSE/t-epic/SKILL.md"
 missing=""
 for phrase in 't-architect or t-code in this session' 'never as a fork or copy of this conversation' \
   'never pass a subagent' 'Every review' 'spec.approved.md' 'Delegate' 'nothing while `cmp` finds' \
-  'Propose only' 'fix or defer' 'allow two code rounds in all' \
+  'decide only fix or defer' 'allow two code rounds in all' \
   'only when the spec moved since the last one, never to settle' \
   'git -C <main> status --porcelain --untracked-files=all' 'After every review round, confirm' \
   'repair check of the repaired findings'; do
@@ -123,33 +126,38 @@ else
   nok "t-epic drifted:$missing"
 fi
 
-# The spec is the human's gate: t-epic writes its recommended answers as the
-# spec's assumptions, asks only what has no favoured option or stays the
-# human's, and waits for an approval that covers the assumptions. After approval it takes its own recommendation, triage included,
-# and stops for the human only when no option is favoured, the spec would
-# change, a blocker or major would go unfixed, the code rounds are spent, or a
-# safety check fails. Its report keeps those decisions apart from the human's.
+# The spec is the caller's gate: t-epic writes its recommended answers as the
+# spec's assumptions and what has no favoured option or stays the caller's as
+# open questions, holds no discussion, and stops once for an approval that
+# covers them. After approval it takes its own recommendation, triage, disputes
+# and spent code rounds included, and stops only at its escalations or when a
+# safety check fails. Its report keeps those decisions apart from the caller's.
 missing=""
-for phrase in 'Spec, the human'"'"'s gate' \
-  'write your recommended answers in `spec.md` as its assumptions, an answer that settles behavior also as a numbered requirement, and ask them, waiting for each answer, only what has no favoured option or stays theirs under the contract' \
-  'Ask the human to approve the spec and wait, showing them its assumptions, which the approval covers' \
+for phrase in 'Spec, the caller'"'"'s gate' 'Run t-spec on the request without a discussion' \
+  'write your recommended answers in `spec.md` as its assumptions, an answer that settles behavior also as a numbered requirement, and write what has no favoured option or stays the caller'"'"'s under the contract as an open question with your recommended answer when you have one, asking nothing yet' \
+  'Then stop for approval, once for the whole spec' \
+  'every open question, all of which the approval covers; never approve it on your own recommendation' \
   'settle at spec are theirs to decide' 'never approve it' \
   'take your recommended answer to each' 'log it, and resume that subagent with the answers, saying whose each is' \
-  'when no option is favoured, at a stop this skill names' 'would change `spec.md`' \
-  'settle its questions as you do a subagent' \
-  'Apply the proposal without asking' 'write each deferral as an `Accepted:` line by t-epic'"'"'s proposal' \
-  'never accepts, defers or rejects a blocker or major: stop for the human' \
-  'When they are spent, ask the human' 'never answer on your own recommendation' \
+  'a question that is an escalation above goes to the caller first' 'would change `spec.md`' \
+  'settle its questions as you do a subagent'"'"'s, while its stops stay stops' \
+  'write each deferral, and your answer to each open decision in the handovers, as an `Accepted:` line by t-epic'"'"'s recommendation' \
+  'Triage never accepts, defers or rejects a blocker or major; only step 5 and the spent code rounds below leave one unfixed' \
+  'When they are spent, settle what follows on your recommendation' \
   'when the main checkout'"'"'s state' 'moved the change key' \
-  '`spec.md` no longer matches the approved copy' 'Otherwise the round is void; tell the human' \
-  'repair attempts or on a red baseline also goes to the human' \
-  'listed apart from them, every' 'decision taken on your recommendation or proposal'; do
+  '`spec.md` no longer matches the approved copy' \
+  'Otherwise the round is void: stop as integrity and ask the caller whether to run it again' \
+  'A coder that stops after its two repair attempts you resume once more with the approach you recommend' \
+  'When its last run is still not green, stop as blocked with the evidence: nothing unverified is reviewed or shipped' \
+  'A red baseline that `spec.md` does not record as this epic'"'"'s to fix is a change to the spec'"'"'s meaning: escalate it' \
+  'listed apart from them, every' 'decision taken on your recommendation, read off the log'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
 description="$(grep '^description: ' "$BUNDLE/t-epic/SKILL.md")"
 [[ "$description" == *'wait for their approval'* && "$description" == *'own recommendations'* &&
   "$description" == *'only at escalations'* ]] || missing="$missing [t-epic description]"
-for phrase in 't-epic answers that question or asks the human' 'Only a minor finding can' \
+for phrase in 't-epic answers that question or stops for its caller' \
+  'Run by hand, every acceptance is the human'"'"'s explicit decision' \
   'the phase records the answer in its own handover'; do
   grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
 done
@@ -174,8 +182,8 @@ else
   nok "stale human triage wording:$stale"
 fi
 
-# The design summary is the section code.md opens with, which the triage
-# screen shows; a delegated coder writes code.md itself, so it returns no
+# The design summary is the section code.md opens with, which triage
+# reads; a delegated coder writes code.md itself, so it returns no
 # summary for t-epic to save.
 missing=""
 for phrase in 'Open `code.md` with a section headed `## Summary`' 'at most one page on the design as built' \
@@ -183,13 +191,13 @@ for phrase in 'Open `code.md` with a section headed `## Summary`' 'at most one p
   'Update it when a repair changes any of these'; do
   grep -qF -- "$phrase" "$PROSE/t-code/SKILL.md" || missing="$missing [t-code: $phrase]"
 done
-for phrase in '`code.md` must open with its `## Summary`' 'verification result, `code.md`'"'"'s summary'; do
+for phrase in '`code.md` must open with its `## Summary`' 'Read the round'"'"'s open finding lines and `code.md`'"'"'s summary'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
 grep -qF '| `code.md` | code: a `## Summary` of the design as built first' "$BUNDLE/EPIC-CONTRACT.md" ||
   missing="$missing [contract: code.md row]"
 if [[ -z "$missing" ]]; then
-  ok_test "code.md opens with the design summary the triage screen shows"
+  ok_test "code.md opens with the design summary triage reads"
 else
   nok "the summary in code.md drifted:$missing"
 fi
@@ -213,29 +221,33 @@ else
 fi
 
 # A repair answers the findings selected to fix: the coder fixes each or
-# disputes it with evidence, a disputed blocker or major goes to the human at
-# once, and only a minor can be deferred on t-epic's proposal.
+# disputes it with evidence, and t-epic settles the dispute, rejecting only on
+# evidence that the finding is wrong and never a finding that a requirement is
+# unmet, which goes to its caller. Pass case: t-epic. Stop cases: a copy that
+# may reject without evidence, and one that may reject an unmet requirement.
 missing=""
 for phrase in 'leave the code unchanged and dispute it with evidence, citing `file:line` or a test' \
   'Record each change or dispute in `code.md` and discuss each dispute with the human' \
   'return each dispute as a question'; do
   grep -qF -- "$phrase" "$PROSE/t-code/SKILL.md" || missing="$missing [t-code: $phrase]"
 done
-for phrase in 'A blocker or major it disputes goes to the human at once' \
-  'the reviewer'"'"'s claim and the coder'"'"'s evidence side by side: they say fix or reject' \
-  'Record their words, a reject as their `Accepted:` line; a fix resumes the coder within the same code round' \
-  'You may defer a disputed minor on your proposal, as an acceptance' \
-  'repair check from the last round'"'"'s change key with the IDs the repair changed'; do
-  grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
-done
-if [[ -z "$missing" ]]; then
-  ok_test "a repair fixes or disputes each finding, and a disputed blocker or major goes to the human"
+DISPUTES=('A finding it disputes you settle with the reviewer'"'"'s claim and the coder'"'"'s evidence side by side: fix, which resumes the coder within the same code round, or reject, written as an `Accepted:` line by t-epic'"'"'s recommendation that cites the evidence'
+  'Reject only on evidence that the finding is wrong, and never a finding that a requirement is unmet: that dispute goes to the caller as a change to the spec'"'"'s meaning'
+  'You may defer a disputed minor as an acceptance'
+  'repair check from the last round'"'"'s change key with the IDs the repair changed')
+disputes_ok() { local phrase; for phrase in "${DISPUTES[@]}"; do grep -qF -- "$phrase" "$1" || return 1; done; }
+sed 's/Reject only on evidence that the finding is wrong, and never/Never reject/' "$E" >"$TMP/rejects-freely.flat"
+sed 's/, and never a finding that a requirement is unmet: that dispute goes to the caller as a change to the spec.s meaning//' \
+  "$E" >"$TMP/rejects-unmet.flat"
+if [[ -z "$missing" ]] && disputes_ok "$E" && ! disputes_ok "$TMP/rejects-freely.flat" &&
+  ! disputes_ok "$TMP/rejects-unmet.flat" && ! cmp -s "$E" "$TMP/rejects-freely.flat" &&
+  ! cmp -s "$E" "$TMP/rejects-unmet.flat"; then
+  ok_test "a repair fixes or disputes each finding, and t-epic rejects one only on evidence, never an unmet requirement"
 else
-  nok "the repair's disputes drifted:$missing"
+  nok "the repair's disputes drifted, or the check missed a loosened copy:$missing"
 fi
 
-# Stop case: no skill keeps a reply-to-review mode or a reply step, and the
-# triage screen no longer shows a coder's reply.
+# Stop case: no skill keeps a reply-to-review mode or a reply step.
 stale=""
 for file in "$TMP/prose/README.md" "$TMP/prose/CLAUDE.md" "$PROSE"/*.md "$PROSE"/t-*/SKILL.md; do
   for phrase in 'reply to a review' 'reply to the review' 'Asked to reply' 'replies to findings' \
@@ -255,7 +267,8 @@ fi
 # and the report start from the log, and a reviewer never reads it.
 missing=""
 for phrase in 'You own `.epics/<title>/epic-log.md`: only ever append to it, and never edit or remove a line' \
-  'every decision, each triage, each code round, each stop for the human, each problem a subagent returns or you meet yourself, and the guard before and after each delegated phase' \
+  'every decision, each triage, each code round, each stop for the caller, each problem a subagent returns or you meet yourself, and the guard before and after each delegated phase' \
+  'and a stop, the done report aside, as the first two lines of its stop report' \
   '`change none` before the first change since the empty hash is never a change key' \
   'start from `epic-log.md` and check it against the handovers' 'read off the log' \
   'Append the log'"'"'s last lines before ship'"'"'s archive step; after it, read the log from `<main>/.epics/<title>/releases/<commit>/` and append nothing' \
@@ -350,7 +363,7 @@ grep -qi 'route' "$E" && missing="$missing [t-epic: route]"
 steps="$(sed -n 's/^\([0-9][0-9]*\. [A-Za-z]*\).*/\1/p' "$BUNDLE/t-epic/SKILL.md" | tr '\n' ' ')"
 [[ "$steps" == '1. Spec 2. Code 3. Review 4. Triage 5. Repair 6. Ship ' ]] || missing="$missing [t-epic steps: $steps]"
 for phrase in 'a refreshed approved copy (step 1)' 'Check the result as in step 2' \
-  'With no open findings, show the human the round'"'"'s `Excluded:` lines and go to step 6' 'With nothing to fix, go to step 6' \
+  'Launch a full review. With no open findings, go to step 6' 'With nothing to fix, go to step 6' \
   'go to step 6; otherwise triage what the check reports (step 4)' 'repair check of the repaired findings (step 5)'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
@@ -543,23 +556,23 @@ else
   nok "the evidence-by-kind rules drifted, or the check missed a loosened copy"
 fi
 
-# t-epic settles at spec time, while the human is there, what would otherwise
-# stop the epic after approval: the baseline, whose result is in before
-# approval and whose Baseline: line a delegated coder reads; neither the
+# t-epic settles in the spec, before its one approval stop, what would
+# otherwise stop the epic after approval: the baseline, whose result is in
+# before approval and whose Baseline: line a delegated coder reads; neither the
 # install nor the baseline may move the change. A delegated coder skips its own baseline only on a matching green
 # line, and running it changes nothing for t-code run by hand.
 missing=""
-for phrase in 'Settle now, while the human is here, what would otherwise stop the epic after approval' \
+for phrase in 'Settle in the spec what would otherwise stop the epic after approval' \
   'install dependencies as the project documents. With no change yet, also run the baseline full verification as the contract describes' \
-  'in the background while the discussion continues when the harness can' \
-  'append its `Baseline:` line to the log. Its result must be in before approval; a red baseline goes to the human now' \
+  'append its `Baseline:` line to the log. Its result must be in before approval; a red baseline goes into the approval stop with your recommended handling' \
+  'When the project names no single full verification command, the one you recommend is an open question, and a different answer means a new baseline before approval' \
   'With a change already present there is no clean state to baseline: run none and log no `Baseline:` line' \
-  'After the install and any baseline, an empty change must still have the empty hash and an existing one the same change key as before; otherwise show the human what moved and do not continue on your own' \
+  'After the install and any baseline, an empty change must still have the empty hash and an existing one the same change key as before; otherwise stop as integrity and show the caller what moved' \
   'edit none of the epic'"'"'s files, so they keep that independence' \
   'The baseline of step 1 goes in as the contract'"'"'s `Baseline:` line'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
-before_in "$E" 'Its result must be in before approval' 'Ask the human to approve the spec and wait' ||
+before_in "$E" 'Its result must be in before approval' 'Then stop for approval' ||
   missing="$missing [t-epic: the baseline comes after approval]"
 grep -qF 'Skip your own baseline only when the last `Baseline:` line in `epic-log.md` shows `exit 0`, the full verification command, and a `base` equal to the current `git -C <worktree> merge-base main HEAD`; with no such line, a different base or command, or a non-zero exit, run the baseline yourself' \
   "$T" || missing="$missing [t-code: baseline skip]"
@@ -584,11 +597,11 @@ STOPS=('it takes its recommended answer, records it in its handover as taken on 
   'so it differs only in that what it would ask the human goes back to t-epic'
   'When it finishes it returns each answer it took on its recommendation with its question'
   'It stops mid-work instead and returns the question unanswered' 'only when no option is favoured'
-  'when only the human can act, such as to log in, when the choice stays the human'"'"'s above'
-  'or when its skill or t-epic names the case as one for the human: a red baseline that `spec.md` does not record as this epic'"'"'s to fix, two unsuccessful repair attempts against the same failure, a dispute of a finding, or a reviewer that cannot proceed'
-  'when the choice stays the human'"'"'s above'
+  'when only the human can act, such as to log in, when the choice is on either list above'
+  'or when its skill or t-epic names the case as one a phase does not settle: a red baseline that `spec.md` does not record as this epic'"'"'s to fix, two unsuccessful repair attempts against the same failure, a dispute of a finding, or a reviewer that cannot proceed'
+  'when the choice is on either list above'
   'when the answer would change `spec.md`, an ambiguous requirement included' 'when only the human can act, such as to log in'
-  'when its skill or t-epic names the case as one for the human' 'a red baseline'
+  'when its skill or t-epic names the case as one a phase does not settle' 'a red baseline'
   'two unsuccessful repair attempts against the same failure' 'a dispute of a finding' 'a reviewer that cannot proceed')
 delegated_stops_ok() {
   local phrase
@@ -596,9 +609,9 @@ delegated_stops_ok() {
   ! grep -qF 'it stops and returns each question with its recommended answer' "$1"
 }
 sed 's/ a dispute of a finding,//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-dispute.flat"
-# The human's list repeats a red baseline and the repair limit, so the
+# The lists above it repeat a red baseline and the repair limit, so the
 # delegated sentence's own copies are checked by dropping them there alone.
-sed 's/for the human: a red baseline that `spec.md` does not record as this epic.s to fix, two/for the human: two/' \
+sed 's/does not settle: a red baseline that `spec.md` does not record as this epic.s to fix, two/does not settle: two/' \
   "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-delegated-baseline.flat"
 sed 's/to fix, two unsuccessful repair attempts against the same failure, a dispute/to fix, a dispute/' \
   "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-delegated-repairs.flat"
@@ -616,8 +629,7 @@ fi
 # A delegated phase also returns its problems: anything outside the change that
 # failed or that it worked around, one line each or that there were none, and
 # returning one never stands in for a stop or makes a failed check pass. t-epic
-# logs each as a Problem: line, names it to the human without stopping, and
-# lists them in its report. problems_ok checks a flat contract for the rule.
+# logs each as a Problem: line without stopping, and lists them in its report. problems_ok checks a flat contract for the rule.
 # Pass case: the contract. Stop cases: a copy whose return drops problems, one
 # that lets a phase stay silent when there were none, and one without the
 # sentence that keeps a problem from standing in for a stop or a passed check.
@@ -642,8 +654,7 @@ else
   nok "the contract's problem report drifted, or the check missed a dropped rule"
 fi
 missing=""
-for phrase in 'Log each problem a subagent returns as a `Problem:` line and name it in the one line you keep the human posted with' \
-  'a problem is no stop by itself, and it never makes a failed check pass or a void round count' \
+for phrase in 'Log each problem a subagent returns as a `Problem:` line: a problem is no stop by itself, and it never makes a failed check pass or a void round count' \
   'every `Problem:` line, every `Excluded:` line'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
@@ -651,13 +662,13 @@ grep -F '| `epic-log.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'problems' || 
 grep -qF 'A subagent also returns anything around it that failed or that it worked around' "$TMP/prose/README.md" ||
   missing="$missing [README: problems]"
 if [[ -z "$missing" ]]; then
-  ok_test "t-epic logs each problem, names it without stopping and lists it in its report"
+  ok_test "t-epic logs each problem without stopping and lists it in its report"
 else
   nok "t-epic's handling of a returned problem drifted:$missing"
 fi
 # t-code and t-epic agree with the contract: t-code's own stops are on its
 # list, and t-epic logs each answer a phase took, overrides it within the same
-# round, and still takes an answer that would change the spec to the human.
+# round, and still takes an answer that would change the spec to its caller.
 missing=""
 for phrase in 'Take your own recommended answer elsewhere as the contract describes, and stop and return the question unanswered on a red baseline that `spec.md` does not record as this epic'"'"'s to fix, after two unsuccessful repair attempts against the same failure, on a requirement that proves ambiguous, and on each dispute' \
   'run the baseline yourself while no change exists' \
@@ -665,7 +676,7 @@ for phrase in 'Take your own recommended answer elsewhere as the contract descri
   grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
 done
 for phrase in 'When a subagent returns the questions it answered on its own recommendation, log each answer it took as a `Decision:` line by recommendation' \
-  'when you would have answered one differently, resume that subagent with your answer, saying whose it is, within the same round, but an answer that would change `spec.md` still goes to the human' \
+  'when you would have answered one differently, resume that subagent with your answer, saying whose it is, within the same round, but an answer that would change `spec.md` still goes to the caller' \
   'When a subagent stops with a question unanswered, take your recommended answer to each'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
@@ -684,18 +695,103 @@ else
   nok "the delegated stops disagree:$missing"
 fi
 
-# t-epic notifies the human at every stop and once the epic has shipped,
-# through whatever notification the harness has, naming none.
+# t-epic has one way of running, on its own, for whoever invoked it: the
+# human, or a session that stands in for them and is named in every record. It
+# stops only for the spec's approval, at its three escalations, on a failed
+# integrity check or when blocked, each time by ending its turn with a stop
+# report, never through a question tool or a notification; the request may add
+# escalations and nothing removes one; without subagents it stops rather than
+# code or review itself; and a resumed run must answer the stop the log ends
+# at. stops_ok checks t-epic. Pass case: t-epic. Stop cases: the loosened
+# copies below.
+ESCALATE=('You run the epic on your own for your caller: whoever invoked you, the human, or a session that stands in for them and says it is delegated by `<caller>`'
+  'The invocation carries the request, with whatever the conversation before it already agreed; hold no discussion'
+  'In every record write the caller as `the human`, or for a session as `<caller>, on the owner'"'"'s delegation`'
+  'shipping included once its gates hold, but no push'
+  'Stop only for the spec'"'"'s approval and in the cases below'
+  'you settle on your recommendation, log as a `Decision:` line by recommendation, and carry on'
+  'To stop, end your turn with a stop report as its last lines and wait: the caller answers by resuming this session'
+  'Never ask through a question tool and never send a notification, since the caller may be a session'
+  'Ask one question a stop, the open questions the approval stop carries aside, and log the caller'"'"'s answer as a `Decision:` line in their words before you act on it'
+  '`approval`: the spec, in step 1'
+  'a one-way door, which a revert and a redeploy cannot undo, that the approved spec does not already state: destroying or rewriting stored data or a schema; breaking a contract that deployed clients still use; anything that goes public on push; a change to production data or configuration; a message to real people; a new third party that receives user data; pricing, credits, limits or refunds'
+  'a choice that matters with no favoured option. One with no favourite that is cheap to change later you pick and log instead'
+  'a change to the spec'"'"'s meaning: any change to `spec.md` after approval, an ambiguous requirement, a finding against its statement of real use, or a requirement left unmet. It needs the caller'"'"'s approval and a refreshed approved copy (step 1)'
+  '`integrity`: a check that guards the work failed. The main checkout'"'"'s state changed, a reviewer moved the change key, `spec.md` no longer matches the approved copy, a review round is void, or the contract names the stop as one that reports a refusal or a broken invariant, t-ship'"'"'s stops included. Revert nothing and show what differs'
+  '`blocked`: nothing you may decide moves the epic. Only the caller can act, such as to log in, this session cannot launch subagents, or the full verification stays red as step 2 describes'
+  '`done`: the final report under Resume, ending with the line `Stop: done` alone'
+  'The request may add cases to escalate. Nothing in it, and no recommendation, removes one'
+  'When this session cannot launch subagents, stop as blocked; never run t-code or t-review yourself'
+  'state each one-way door the change includes, so the approval covers it'
+  'every open question, all of which the approval covers; never approve it on your own recommendation'
+  'above the stop report give the spec'"'"'s path, its assumptions, each one-way door it states, the baseline'"'"'s result and every open question'
+  'A reply that approves and answers every open question is the approval: write each answer into `spec.md` as the caller'"'"'s decision first. Any other reply is not: apply what it changes and stop for approval again'
+  'one more round, once only; accept what remains, each open blocker or major as an `Accepted:` line by t-epic'"'"'s recommendation with the reason, but never an unmet requirement and never where an escalation applies; or stop as blocked and keep the worktree'
+  'When the log ends at a stop, the invocation must answer it; without an answer, repeat that stop report')
+stops_ok() { local phrase; for phrase in "${ESCALATE[@]}"; do grep -qF -- "$phrase" "$1" || return 1; done; }
+# Stop cases: a one-way door dropped from the list; a request that may remove
+# an escalation; a requirement left unmet without the caller; a spec t-epic may
+# approve for itself; an extra code round without a bound; an acceptance past
+# an escalation; a session that codes when it has no subagents; a question
+# asked through a tool or a notification; and a push the invocation covers.
+sed 's/ a message to real people;//' "$E" >"$TMP/stops-messages.flat"
+sed 's/ destroying or rewriting stored data or a schema;//' "$E" >"$TMP/stops-data.flat"
+sed 's/ Nothing in it, and no recommendation, removes one\.//' "$E" >"$TMP/stops-removable.flat"
+sed 's/ a finding against its statement of real use, or a requirement left unmet\./ or a finding against its statement of real use./' \
+  "$E" >"$TMP/stops-unmet.flat"
+sed 's/; never approve it on your own recommendation//' "$E" >"$TMP/stops-self-approved.flat"
+sed 's/one more round, once only;/one more round;/' "$E" >"$TMP/stops-unbounded.flat"
+sed 's/, but never an unmet requirement and never where an escalation applies//' "$E" >"$TMP/stops-accepts-all.flat"
+sed 's/ When this session cannot launch subagents, stop as blocked; never run t-code or t-review yourself\.//' \
+  "$E" >"$TMP/stops-codes-itself.flat"
+sed 's/ Never ask through a question tool and never send a notification, since the caller may be a session\.//' \
+  "$E" >"$TMP/stops-asks.flat"
+sed 's/, but no push//' "$E" >"$TMP/stops-pushes.flat"
 missing=""
-grep -qF 'Each time you stop for the human, at every `Stop:` line, and once the epic has shipped, also notify them through the harness'"'"'s notification when it has one' \
-  "$E" || missing="$missing [t-epic: notify]"
+for copy in messages data removable unmet self-approved unbounded accepts-all codes-itself asks pushes; do
+  if stops_ok "$TMP/stops-$copy.flat" || cmp -s "$E" "$TMP/stops-$copy.flat"; then missing="$missing [loosened copy $copy passed]"; fi
+done
+for phrase in 'Its caller is whoever invoked it, the human or a session that stands in for the human on their delegation' \
+  'where this contract or a skill run under t-epic says the human, the caller is meant, and what the caller decides counts as the human'"'"'s decision and is recorded under the caller'"'"'s name' \
+  'stops only for the spec'"'"'s approval and at the escalations it defines' \
+  't-epic asks its caller only through the stop report its skill defines, never through such a tool, since its caller may be a session'; do
+  grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
+done
+for phrase in 'Run within t-epic'"'"'s session, hold no discussion: take t-epic'"'"'s request as the human'"'"'s and ask nothing' \
+  'Write each question you would have asked, one with no favoured option or one that stays the human'"'"'s, into `spec.md` as an open question with your recommended answer when you have one' \
+  'Do not present the result: return to t-epic'"'"'s approval step'; do
+  grep -qF -- "$phrase" "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: $phrase]"
+done
+grep -qF 'what this skill asks or shows the human goes to that caller through t-epic'"'"'s stop report' "$PROSE/t-live/SKILL.md" ||
+  missing="$missing [t-live: asks through t-epic]"
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
   grep -qiE 'osascript|notify-send|terminal-notifier|growl|ntfy|pushover' "$file" && missing="$missing [${file#"$BUNDLE/"} names a notifier]"
 done
-if [[ -z "$missing" ]]; then
-  ok_test "t-epic notifies the human at every stop and on shipping, naming no notifier"
+if stops_ok "$E" && [[ -z "$missing" ]]; then
+  ok_test "t-epic runs on its own for its caller and stops only for approval, an escalation, a failed check or a block"
 else
-  nok "t-epic's notification drifted:$missing"
+  nok "t-epic's stops drifted, or the check missed a loosened copy:$missing"
+fi
+# Stop case: nothing still describes t-epic as interactive, as discussing the
+# spec, as notifying, or as taking a blocker, a dispute or the spent rounds to
+# the human, and t-epic's own skill never asks, tells or shows the human.
+stale=""
+for file in "$TMP/prose/README.md" "$TMP/prose/CLAUDE.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" \
+  "$PROSE"/t-*/SKILL.md; do
+  for phrase in 'interactive session' 'while the human is here' 'while you are still there' 'while you are there' \
+    'notify them through the harness' 'where the harness can notify you' 'triage proposal' 't-epic'"'"'s proposal' \
+    'Apply the proposal without asking' 'comes to you at once' 'stops and asks you' 'stay in one session'; do
+    grep -qiF -- "$phrase" "$file" && stale="$stale [${file#"$TMP/prose/"}: $phrase]"
+  done
+done
+for phrase in 'ask the human' 'tell the human' 'show the human' 'goes to the human' 'stop for the human' \
+  'keep the human posted' 'the human says' 'while the discussion continues'; do
+  grep -qiF -- "$phrase" "$E" && stale="$stale [t-epic: $phrase]"
+done
+if [[ -z "$stale" ]]; then
+  ok_test "no file still has t-epic discuss, notify or take its own decisions to the human"
+else
+  nok "stale interactive wording:$stale"
 fi
 
 # No code round for minors alone: triage fixes a small, local minor only in a
@@ -751,9 +847,12 @@ has_all() { local file="$1" phrase; shift; for phrase in "$@"; do grep -qF -- "$
 # Every phase takes its recommended answer where one option is favoured, run by
 # hand or under t-epic, lists those answers for the human to overrule, and asks
 # only when no option is favoured, only the human can act, or the choice stays
-# the human's. What stays the human's is one list, in the contract alone.
+# the human's. What stays the human's is one list, in the contract alone, and
+# what no phase takes on its own recommendation but t-epic settles under its
+# escalations is a second one beside it.
 # Pass case: the contract. Stop cases: a copy that drops squash consent, one
-# that drops the spent code rounds, and a skill that restates the list.
+# that drops the spent code rounds, one that lets an unmet requirement be
+# accepted on a recommendation, and a skill that restates the list.
 HUMAN=('Where a phase would ask the human to choose and one option is favoured, run by hand or under t-epic, it takes its recommended answer'
   'lists those answers when it presents its handover, so the human can overrule any of them'
   'It asks the human only when no option is favoured, when only the human can act, such as to log in, or when the choice stays the human'"'"'s'
@@ -761,22 +860,26 @@ HUMAN=('Where a phase would ask the human to choose and one option is favoured, 
   'a decision the human has already made, which no recommendation overrides: the spec, a choice agreed in `architecture.md` and a recorded human decision each change only by the human'
   'approving the spec under t-epic, and any change to a spec after it is approved or handed over, an ambiguous requirement found later included'
   'the full verification command when the project does not name exactly one, since it defines green'
+  '- accepting an unmet requirement or an unreviewed change; - pushing main'
+  'These no phase takes on its own recommendation either. Run by hand they are the human'"'"'s; under t-epic, t-epic settles each on its own recommendation, as its skill describes, and stops for its caller only where its escalations say so:'
   'a red baseline, and two unsuccessful repair attempts against the same failure'
-  'every acceptance this contract reserves for the human: accepting, deferring or rejecting a blocker or major, an unmet requirement, an open decision or an unreviewed change'
+  'accepting, deferring or rejecting a finding that is no unmet requirement, or an open decision'
+  '- a dispute of a finding;'
   'what follows once t-epic'"'"'s two code rounds are spent'
   't-ship'"'"'s stops (untracked files, unrelated commits, squash consent, a stale or missing review, Git refusing)'
   'a reviewer that is not independent, a moved change key, a void review round, a change in the main checkout'"'"'s state, `spec.md` differing from the approved copy, and a title collision'
   'put your proposed answer first marked as recommended when you lean one way')
 human_list_ok() { has_all "$1" "${HUMAN[@]}"; }
 sed 's/ squash consent,//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-squash.flat"
-sed 's/ what follows once t-epic'"'"'s two code rounds are spent;//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-rounds.flat"
+sed 's/ - what follows once t-epic'"'"'s two code rounds are spent\.//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-rounds.flat"
+sed 's/ - accepting an unmet requirement or an unreviewed change;//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/unmet-accepted.flat"
 restated=""
 for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE"/t-*/SKILL.md; do
   grep -qF 'never taken on a recommendation' "$file" && restated="$restated ${file#"$TMP/prose/"}"
 done
 if human_list_ok "$PROSE/EPIC-CONTRACT.md" && ! human_list_ok "$TMP/no-squash.flat" && ! human_list_ok "$TMP/no-rounds.flat" &&
-  [[ -z "$restated" ]]; then
-  ok_test "every phase takes its favoured choice, and what stays the human's is one list in the contract"
+  ! human_list_ok "$TMP/unmet-accepted.flat" && [[ -z "$restated" ]]; then
+  ok_test "every phase takes its favoured choice, and what stays the human's or t-epic's to settle is listed in the contract alone"
 else
   nok "the rule for questions or the human's list drifted, or a skill restates it:$restated"
 fi
@@ -798,7 +901,7 @@ done
 grep -qF 'full verification command, agree it with the human and record it in `spec.md`' "$PROSE/t-spec/SKILL.md" ||
   missing="$missing [t-spec: verification command]"
 grep -qF 'Otherwise stop without writing `review.md` and ask the human to open one' "$R" || missing="$missing [t-review: independence]"
-grep -qF 'when the choice is one the contract keeps for the human' "$E" || missing="$missing [t-epic: the human's list]"
+grep -qF 'what has no favoured option or stays the caller'"'"'s under the contract' "$E" || missing="$missing [t-epic: the human's list]"
 for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md; do
   for phrase in 'Resolve missing requirements with the human' 'Ask them every open question' \
     'asks you every open question' 'Ask about unresolved requirements' 'ask before copying ignored local settings'; do
@@ -898,7 +1001,8 @@ else
   nok "the live status drifted, or the check missed a loosened copy:$missing"
 fi
 
-# t-live pushes only on the human's word, main alone with one plain push to
+# t-live pushes only on the human's word, which under t-epic is its caller's
+# explicit word and never the invocation alone, main alone with one plain push to
 # the remote the human's own push would use, after showing what it sends, and
 # confirms the upstream holds the commit; it runs checks only as the human
 # approved them, takes a deploy as confirmed only on proof, and hands its
@@ -951,7 +1055,10 @@ for phrase in 'pushing main, which only t-live does, on the human'"'"'s invocati
   'Everything remains local, with no PR or issue, except that t-live pushes main to its upstream on the human'"'"'s invocation'; do
   grep -qF -- "$phrase" "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: $phrase]"
 done
-grep -qF 'run t-live here only when the human says to push, never on your own recommendation' "$E" || missing="$missing [t-epic: t-live]"
+grep -qF 'run t-live here only when the request, or a later answer from the caller, explicitly says to push, never on your own recommendation; otherwise leave main unpushed' \
+  "$E" || missing="$missing [t-epic: t-live]"
+grep -qF 't-epic invokes this only once the epic has shipped and its caller has explicitly said to push' "$V" ||
+  missing="$missing [t-live: under t-epic]"
 grep -qF 'Never push, publish or deploy' "$PROSE/t-ship/SKILL.md" || missing="$missing [t-ship: never push]"
 for copy in $LOOSENED; do
   if live_runner_ok "$TMP/$copy.flat" || cmp -s "$V" "$TMP/$copy.flat"; then missing="$missing [loosened copy $copy passed]"; fi
@@ -1009,8 +1116,8 @@ for phrase in 'Do not build or test for a case the statement of real use in `spe
   'or the statement of real use when it excludes the finding'"'"'s trigger'; do
   grep -qF -- "$phrase" "$T" || missing="$missing [t-code: $phrase]"
 done
-for phrase in 'and the round'"'"'s `Excluded:` lines, which are not triaged and cost no round' \
-  'A finding against the spec'"'"'s statement of real use goes to the human too, since fixing it changes the spec' \
+for phrase in 'The round'"'"'s `Excluded:` lines are not triaged and cost no round' \
+  'A finding against the spec'"'"'s statement of real use is a change to the spec'"'"'s meaning, since fixing it changes the spec: escalate it' \
   'every `Excluded:` line, the live checks still to run'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
@@ -1018,18 +1125,17 @@ grep -F '| `spec.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'a statement of re
 grep -F '| `review.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'its `Excluded:` lines' || missing="$missing [contract: review.md row]"
 grep -qF 'has no severity and is not a finding. It is one line after the round'"'"'s finding lines, before a full review'"'"'s `Requirement` lines, and needs no acceptance' \
   "$PROSE/EPIC-CONTRACT.md" || missing="$missing [contract: Excluded line]"
-grep -qF 'is listed as excluded rather than rated, and t-epic shows you every one' "$TMP/prose/README.md" ||
+grep -qF 'is listed as excluded rather than rated, and t-epic'"'"'s report lists every one' "$TMP/prose/README.md" ||
   missing="$missing [README: excluded]"
 if [[ -z "$missing" ]]; then
-  ok_test "the spec states real use, the coder builds to it, and t-epic shows every excluded case"
+  ok_test "the spec states real use, the coder builds to it, and t-epic reports every excluded case"
 else
   nok "real use drifted:$missing"
 fi
 
 # An answer that settles behavior is also a numbered requirement, so a full
-# review owes it a Requirement line; t-epic shows the Excluded: lines before
-# shipping even when nothing is triaged; a red baseline the human made this
-# epic's to fix is recorded in the spec and is no stop; a baseline whose
+# review owes it a Requirement line; a red baseline that is this epic's to fix
+# is recorded in the spec, which the approval covers, and is no stop; a baseline whose
 # fingerprint moved gets no Baseline: line. Stop case: no file still makes code
 # the evidence for behavior with a walk-through of none.
 missing=""
@@ -1037,8 +1143,8 @@ grep -qF 'An answer that settles behavior is also written into the numbered requ
   "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: behavior is a requirement]"
 grep -F '| `spec.md` |' "$BUNDLE/EPIC-CONTRACT.md" | grep -qF 'an answer that settles behavior also written as a numbered requirement' ||
   missing="$missing [contract: spec.md row]"
-for phrase in 'every other open finding is carried, show the human the round'"'"'s `Excluded:` lines and go to step 6; otherwise triage' \
-  'and their decision goes into `spec.md` before approval'; do
+for phrase in 'every other open finding is carried, go to step 6; otherwise triage' \
+  'to fix it in this epic, written into `spec.md` as an assumption, or to land a fix on main first'; do
   grep -qF -- "$phrase" "$E" || missing="$missing [t-epic: $phrase]"
 done
 grep -qF 'A baseline run whose fingerprint moved is not green and gets none' "$PROSE/EPIC-CONTRACT.md" ||
@@ -1047,7 +1153,7 @@ for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" 
   grep -qF 'tests and code are the evidence' "$file" && missing="$missing [stale ${file#"$TMP/prose/"}: code as evidence]"
 done
 if [[ -z "$missing" ]]; then
-  ok_test "assumed behavior is a requirement, Excluded: lines are shown before shipping, and baselines fail closed"
+  ok_test "assumed behavior is a requirement, a red baseline is settled in the spec, and baselines fail closed"
 else
   nok "the review follow-ups drifted:$missing"
 fi

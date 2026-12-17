@@ -78,5 +78,10 @@ worktree paths and any remaining decisions. Do not design, implement, or invoke
 another skill. The human can open that worktree in a new agent session for
 t-architect or t-code when ready.
 
-Run within t-epic's session, t-epic chooses every later phase once the human
-approves the spec: return to its approval step instead.
+Run within t-epic's session, hold no discussion: take t-epic's request as the
+human's and ask nothing. Write each question you would have asked, one with no
+favoured option or one that stays the human's, into `spec.md` as an open
+question with your recommended answer when you have one, and state each one-way
+door t-epic lists that the change includes. Do not present the result: return to
+t-epic's approval step, which puts the spec and its open questions to its caller
+and chooses every later phase.
