@@ -97,10 +97,9 @@ wait for it to finish before the next step. Its brief names the skill to invoke,
 that it is delegated by t-epic, the epic title, `<main>`, `<worktree>`, the
 mode, and the keys or finding IDs that mode needs, and nothing else: never pass
 a subagent's report, `code.md`, `epic-log.md` or your own reading of the code to
-a reviewer. Give reviewers the most capable model available. Name the coder
-`coder-<title>` and resume it by name for later code work while the harness
-keeps its context; otherwise launch a fresh coder, which resumes from the
-handovers. Every review round gets a fresh reviewer, resumed only within its
+a reviewer. Name the coder `coder-<title>` and resume it by name for later
+code work while the harness keeps its context; otherwise launch a fresh coder,
+which resumes from the handovers. Every review round gets a fresh reviewer, resumed only within its
 round. When this session cannot launch subagents, stop as blocked; never run
 t-code or t-review yourself.
 

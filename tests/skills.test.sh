@@ -1173,7 +1173,7 @@ LEAD_RULES=('Code change: an epic (below), or a worktree-isolated agent for a sm
   'Leave worktrees you didn'"'"'t create'
   'Agree the task with the human in the project'"'"'s issue tracker, the one its instructions name: what, why, scope, done'
   'claim it there, so other people'"'"'s agents skip it'
-  'Launch a fresh background subagent on the most capable model: "Invoke t-epic, delegated by lead. Task <id>, epic title <title>: <the task as agreed>."'
+  'Launch a fresh background subagent: "Invoke t-epic, delegated by lead. Task <id>, epic title <title>: <the task as agreed>."'
   'The report, its kinds and what each asks of its caller are defined in t-epic'"'"'s skill, under `## Stops`: read that section of its `SKILL.md`, without invoking the skill, and answer exactly as it says'
   'Approve a spec that matches the task and states no one-way door; send back what differs'
   'Answer any other stop yourself when you have a favourite and it is not the human'"'"'s below; otherwise ask the human'

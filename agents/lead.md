@@ -24,9 +24,9 @@ out of it.
 1. Agree the task with the human in the project's issue tracker, the one its
    instructions name: what, why, scope, done. Write it into the task and claim
    it there, so other people's agents skip it.
-2. Launch a fresh background subagent on the most capable model: "Invoke
-   t-epic, delegated by lead. Task <id>, epic title <title>: <the task as
-   agreed>." It returns only with a stop report.
+2. Launch a fresh background subagent: "Invoke t-epic, delegated by lead.
+   Task <id>, epic title <title>: <the task as agreed>." It returns only with
+   a stop report.
 3. Answer each stop report and resume that subagent with your answer. The
    report, its kinds and what each asks of its caller are defined in t-epic's
    skill, under `## Stops`: read that section of its `SKILL.md`, without
