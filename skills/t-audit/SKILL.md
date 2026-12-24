@@ -43,7 +43,8 @@ something is refused or missing, skip it, say so in the record and carry on.
 2. The records of earlier audits, tasks labelled `security-audit`: the last
    closed one gives the commit and coverage to continue from. One still open was
    cut short: its findings count, its coverage does not.
-3. Every open and closed task labelled `security`.
+3. The titles of every open and closed task labelled `security`. Open one only
+   when it bears on what you are reading.
 
 An accepted risk covers only what it says: do not raise it, but do raise what
 goes beyond it. When the document changed since the last audit, record each rule
@@ -85,9 +86,12 @@ and the test that would settle it.
 ## File
 
 File each finding as soon as it is confirmed, so a run cut short leaves what it
-found, and each suspicion at the end. Skip one already filed, and one a human
-declined, unless the evidence has changed. When a task was closed as fixed and
-the hole is still there, file a new one that names it.
+found, and each suspicion at the end. Before each, search the text of all open
+and closed tasks, whatever their label, for its files, functions and routes: the
+hole may be filed without the label, or as one line of a longer task. Skip one
+already filed, and one a human declined, unless the evidence has changed. When a
+task covers only part of it, file the rest and name that task. When a task was
+closed as fixed and the hole is still there, file a new one that names it.
 
 Give each task what is wrong, its whole path with the commit you audited, the
 harm and its severity (critical, high, medium or low, by the harm in this

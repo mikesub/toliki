@@ -1412,7 +1412,8 @@ fi
 # finds, one that files holes where outsiders read them, one whose dry run may
 # sync, one that may reach a running system, one that may open credentials, one
 # that files a hole it did not try to disprove, one that passes a suspicion off
-# as a finding, and one that takes a cut-short audit's coverage as read.
+# as a finding, one that misses a hole filed without the label, and one that
+# takes a cut-short audit's coverage as read.
 AUDIT="$ROOT/skills/t-audit/SKILL.md"
 flatten "$AUDIT" "$TMP/audit.flat"
 AUDIT_RULES=('Fix nothing and attack nothing' 'ask no question'
@@ -1431,6 +1432,7 @@ AUDIT_RULES=('Fix nothing and attack nothing' 'ask no question'
   'its findings count, its coverage does not'
   'A finding needs its whole path, confirmed by reading' 'Then try to disprove it'
   'is a suspicion, never a finding' 'Mark a suspicion as unproven in its title'
+  'search the text of all open and closed tasks, whatever their label'
   'Skip one already filed, and one a human declined' 'Leave each unclaimed'
   'so that only a cut-short audit stays open'
   'never force or resolve it' 'create, change and sync nothing'
@@ -1442,9 +1444,10 @@ sed 's/, whether local, staging or production//' "$TMP/audit.flat" >"$TMP/audit-
 sed 's/ Never open the checkout.s environment files or any credential\.//' "$TMP/audit.flat" >"$TMP/audit-credentials.flat"
 sed 's/ Then try to disprove it//' "$TMP/audit.flat" >"$TMP/audit-guesses.flat"
 sed 's/ is a suspicion, never a finding/ is a finding/' "$TMP/audit.flat" >"$TMP/audit-suspects.flat"
+sed 's/, whatever their label//' "$TMP/audit.flat" >"$TMP/audit-refiles.flat"
 sed 's/, its coverage does not//' "$TMP/audit.flat" >"$TMP/audit-unfinished.flat"
 missing=""
-for copy in fixes publishes syncs contacts credentials guesses suspects unfinished; do
+for copy in fixes publishes syncs contacts credentials guesses suspects refiles unfinished; do
   has_all "$TMP/audit-$copy.flat" "${AUDIT_RULES[@]}" && missing="$missing [loosened copy $copy passed]"
 done
 [[ "$(sed -n 1,2p "$AUDIT")" == "$(printf -- '---\nname: t-audit')" ]] || missing="$missing [frontmatter name]"
