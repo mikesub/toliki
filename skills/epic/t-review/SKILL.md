@@ -41,6 +41,9 @@ current code, never from your memory of earlier rounds or a builder's account:
 - Report new defects only inside the delta, and a blocker you notice outside it
   as a finding marked outside the delta. Do not widen the check into another
   full review.
+- In a repair check, also search the whole change for the mistake behind each
+  finding named in the brief, and report an instance no round lists yet as a new
+  finding, even outside the delta.
 
 Run the tests that exercise the change yourself; do not rely on the coder's
 account. They are not the full verification and never make the change green;
@@ -73,6 +76,13 @@ today. A trigger with no such path is not a finding. An unmet or unproven
 requirement, a test that does not count and a finding against the spec cite
 their own evidence instead.
 Then give the consequence and a concrete fix or test that would expose it.
+
+A defect is often one instance of a mistake made in several places. Before you
+close a round, search the whole change for the mistake behind each new finding,
+and report every other instance as a finding of its own, with its own ID, path
+and rating, its detail opening `Same mistake as <ID>`. In the first one's detail
+say what you searched for, also when nothing else turned up. An instance in code
+the change does not touch is not a finding; name it there in one line.
 
 A case whose trigger the spec's statement of real use excludes, or that no
 current caller or entry point reaches, gets no severity and is not a finding:

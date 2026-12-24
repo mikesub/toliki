@@ -1213,6 +1213,50 @@ else
   nok "the lead agent drifted, or the check missed a loosened copy:$missing"
 fi
 
+# One defect is often one instance of a mistake made in several places: the
+# reviewer searches the whole change for the others and gives each its own ID,
+# so triage, disputes and acceptances still work per finding; the coder fixes
+# unlisted instances but none triage left alone; a repair check looks again.
+# Pass case: t-review and t-code. Stop cases: a review that reports only the
+# first instance, a repair check that stays inside the delta, and a coder that
+# overrides triage.
+CLASS_REVIEW=('search the whole change for the mistake behind each new finding, and report every other instance as a finding of its own, with its own ID, path and rating, its detail opening `Same mistake as <ID>`'
+  'say what you searched for, also when nothing else turned up'
+  'An instance in code the change does not touch is not a finding'
+  'In a repair check, also search the whole change for the mistake behind each finding named in the brief, and report an instance no round lists yet as a new finding, even outside the delta')
+CLASS_CODE=('search the whole change for the same mistake and fix every instance the review does not list'
+  'one it lists under an ID you were not given stays as it is'
+  'one in code the change does not touch goes under outstanding work, unfixed'
+  'Record in `code.md` what you searched for and each place you fixed')
+sed 's/, and report every other instance as a finding of its own/, and mention any other instance/' "$R" >"$TMP/first-only.flat"
+sed 's/ as a new finding, even outside the delta\././' "$R" >"$TMP/delta-only.flat"
+sed 's/ one it lists under an ID you were not given stays as it is, and//' "$T" >"$TMP/fixes-deferred.flat"
+if has_all "$R" "${CLASS_REVIEW[@]}" && has_all "$T" "${CLASS_CODE[@]}" &&
+  ! has_all "$TMP/first-only.flat" "${CLASS_REVIEW[@]}" && ! has_all "$TMP/delta-only.flat" "${CLASS_REVIEW[@]}" &&
+  ! has_all "$TMP/fixes-deferred.flat" "${CLASS_CODE[@]}"; then
+  ok_test "a review reports every instance of a mistake and a repair fixes them together"
+else
+  nok "the same-mistake search drifted, or the check missed a loosened copy"
+fi
+
+# The lead traces a bug in shipped work to the epic whose review let it
+# through and records it in the task. Pass case: the agent. Stop cases: a copy
+# that may guess the epic, and one that lets the trace hold up the fix.
+MISSED_RULES=('next to the fix and never holding it up'
+  'the commit that introduced it, shown by the history of the lines at fault'
+  'the main checkout has `.epics/<title>/releases/<commit>/` for it'
+  'Missed: epic <title> <commit>; <unseen | dismissed | spec>; <what the review should have caught, and where>'
+  'Write the line only on that evidence'
+  'and never guess an epic')
+sed 's/, and never guess an epic//' "$A" >"$TMP/lead-guesses.flat"
+sed 's/ and never holding it up//' "$A" >"$TMP/lead-waits.flat"
+if has_all "$A" "${MISSED_RULES[@]}" && ! has_all "$TMP/lead-guesses.flat" "${MISSED_RULES[@]}" &&
+  ! has_all "$TMP/lead-waits.flat" "${MISSED_RULES[@]}"; then
+  ok_test "the lead records which epic's review missed a shipped bug, only on evidence"
+else
+  nok "the lead's missed-bug record drifted, or the check missed a loosened copy"
+fi
+
 for file in "$BUNDLE/EPIC-CONTRACT.md" "$BUNDLE"/t-*/SKILL.md; do
   if grep -qi -e codex -e claude -e antigravity -e gemini "$file"; then
     nok "${file#"$ROOT/"} names a specific harness"

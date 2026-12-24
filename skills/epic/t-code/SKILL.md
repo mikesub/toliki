@@ -47,11 +47,15 @@ baseline or a completed handover.
 For a review repair, read `review.md` and take each finding selected to fix:
 change the code, or, when the finding is wrong, leave the code unchanged and
 dispute it with evidence, citing `file:line` or a test, or the statement of real
-use when it excludes the finding's trigger. Record each change or dispute in
-`code.md` and discuss each dispute with the human; do not rewrite the review or
-declare your own repairs independently accepted. Resumed for new work, inspect
-the status, the change and the handovers again first; they may have moved since
-your last turn.
+use when it excludes the finding's trigger. With each finding you fix, search
+the whole change for the same mistake and fix every instance the review does not
+list; one it lists under an ID you were not given stays as it is, and one in
+code the change does not touch goes under outstanding work, unfixed. Record in
+`code.md` what you searched for and each place you fixed. Record each change or
+dispute in `code.md` and discuss each dispute with the human; do not rewrite the
+review or declare your own repairs independently accepted. Resumed for new work,
+inspect the status, the change and the handovers again first; they may have
+moved since your last turn.
 
 When the work is done, and before the final full verification, show every
 numbered requirement in `spec.md` by the evidence the contract gives its kind,

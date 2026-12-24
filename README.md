@@ -88,7 +88,10 @@ choice that matters with no favourite, and for a change to what the task means.
 Unlike the skills, it pushes: once the project's full verification passed on an
 exact sha it pushes that sha without asking, unless the push is a one-way door.
 It also delegates research and long checks to background agents, to keep its
-own context small.
+own context small. When a task fixes a bug, it has the bug traced to the commit
+that introduced it and, when an epic landed that commit, adds a `Missed: epic`
+line to the task saying whether the review never saw it, dismissed it, or the
+spec was at fault. Search the tracker for those lines before changing t-review.
 
 In Claude Code, start it with `claude --agent lead`. Codex loads it as a custom
 agent, which it can spawn but not start a session as.
@@ -114,7 +117,9 @@ agent, which it can spawn but not start a session as.
   when a live check in the spec names it and the code implements it. Each
   finding names a path a real user or caller can take; a case the spec's real
   use rules out, or no caller reaches, is listed as excluded rather than rated,
-  and t-epic's report lists every one.
+  and t-epic's report lists every one. For each defect it searches the whole
+  change for the same mistake and reports every instance, and a repair fixes
+  them together.
 - **t-ship** makes one commit, re-verifies it, and fast-forwards local `main`
   (`--ff-only`) only when the review's fingerprint still matches the change, or
   you explicitly accept unreviewed code. It then archives the handovers and

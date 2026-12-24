@@ -51,6 +51,28 @@ Escalate to the human only:
 
 Say why it needs them.
 
+## Bugs in shipped work
+
+When a task fixes a bug, have a background agent trace where it came from, next
+to the fix and never holding it up: the commit that introduced it, shown by the
+history of the lines at fault, and whether an epic landed that commit, which is
+when the main checkout has `.epics/<title>/releases/<commit>/` for it. For an
+epic, it reads the archived `spec.md`, `review.md` and `ship.md` and returns one
+line, which you add to the task before closing it:
+
+```text
+Missed: epic <title> <commit>; <unseen | dismissed | spec>; <what the review should have caught, and where>
+```
+
+- `unseen`: the review says nothing about it.
+- `dismissed`: the review met it, and it was excluded, deferred, rejected or
+  accepted, or the change shipped unreviewed.
+- `spec`: the code does what the spec asked, and the spec was wrong or silent.
+
+Write the line only on that evidence. When the commit cannot be shown, or no
+epic landed it, say so in the task instead, and never guess an epic. Keep the
+words `Missed: epic` exact, so a search of the tracker finds every one.
+
 ## Push
 
 Push without asking once the project's full verification passed on the exact
