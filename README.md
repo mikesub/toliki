@@ -90,6 +90,8 @@ exact sha it pushes that sha without asking, unless the push is a one-way door.
 Run one lead per repository: it runs epics side by side only when their files do
 not overlap, and lands them one at a time, so none has to verify again because
 main moved under it.
+After a push it runs the live checks of every epic the push carried, through
+t-live, and files a bug for each one that fails.
 It also delegates research and long checks to background agents, to keep its
 own context small. When a task fixes a bug, it has the bug traced to the commit
 that introduced it and, when an epic landed that commit, adds a `Missed: epic`

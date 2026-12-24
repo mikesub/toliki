@@ -1809,6 +1809,22 @@ if [[ "$PUSH" == 'git -C <main> push --no-follow-tags --recurse-submodules=no <r
 else
   nok "t-live's push failed or left the upstream without the commit (rc $rc)"
 fi
+# An epic the upstream already holds is not pushed again, so a later commit on
+# main that nobody released stays local. Pass case: the released epic. Stop
+# case: the unreleased commit is not taken for pushed. This runs in a copy, so
+# the cases below keep their repository.
+cp -R "$pushes/main" "$pushes/ahead"
+printf 'three\n' >"$pushes/ahead/app.txt"
+git -C "$pushes/ahead" commit -qam unreleased
+git -C "$pushes/ahead" fetch -q origin
+held="$(git -C "$pushes/ahead" ls-remote origin refs/heads/main | cut -f1)"
+if grep -qF 'it already contains the epic, `git -C <main> merge-base --is-ancestor <commit> <that hash>`, push nothing' "$PROSE/t-live/SKILL.md" &&
+  git -C "$pushes/ahead" merge-base --is-ancestor "$landed" "$held" &&
+  ! git -C "$pushes/ahead" merge-base --is-ancestor main "$held"; then
+  ok_test "an epic the upstream holds counts as pushed, and an unreleased commit does not"
+else
+  nok "t-live's already-pushed check misjudged a released epic or an unreleased commit"
+fi
 # The push sends main alone: under push.followTags an annotated tag reachable
 # from main stays behind. Pass case: main lands, the tag does not. Stop case: a
 # push remote other than main's upstream stops before anything is sent.

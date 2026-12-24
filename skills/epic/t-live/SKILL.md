@@ -28,12 +28,15 @@ edits code, the index or history, and never opens a PR or an issue.
    or `git -C <main> config remote.pushDefault` names a remote other than
    `<remote>`, the human's own push would go elsewhere: report it and stop.
    Note what the upstream held with `git -C <main> ls-remote <remote> <merge
-   ref>` and show the human what the push will send, `git -C <main> log
-   --oneline <that hash>..main`, or all of main when it held nothing; this is
-   showing, not a stop. Then push with the one command below, which sends main
-   alone, no tags and no submodules, never with `--force`,
-   `--force-with-lease`, `--mirror`, `--delete` or a `+` refspec. When Git
-   refuses, report why and stop; never retry in a forcing form. After the push,
+   ref>`, after a `git -C <main> fetch <remote>` so that hash can be read. When
+   it already contains the epic, `git -C <main> merge-base --is-ancestor
+   <commit> <that hash>`, push nothing, since main may hold commits nobody
+   released, and go on to the deploy. Otherwise show the human what the push
+   will send, `git -C <main> log --oneline <that hash>..main`, or all of main
+   when it held nothing; this is showing, not a stop. Then push with the one
+   command below, which sends main alone, no tags and no submodules, never with
+   `--force`, `--force-with-lease`, `--mirror`, `--delete` or a `+` refspec. When
+   Git refuses, report why and stop; never retry in a forcing form. After the push,
    confirm `git -C <main> merge-base --is-ancestor <commit> <hash>` with the
    hash `ls-remote` now prints, or report and stop. Name each other shipped
    epic in the pushed range whose archive has no `live.md`.
@@ -43,8 +46,8 @@ edits code, the index or history, and never opens a PR or an issue.
    ```
 
 3. Deploy. A deploy is confirmed only on positive proof that the environment
-   runs the pushed commit, such as a version endpoint or a deploy status
-   command. When the project offers no such proof, follow the
+   runs the pushed commit, or a later one that contains `<commit>`, such as a
+   version endpoint or a deploy status command. When the project offers no such proof, follow the
    `Live environment:` line for how to tell the deploy has finished, record it
    as unconfirmed, run the checks, and say in the report that a pass does not
    prove the pushed commit. A timeout, a failed deploy or a state you cannot
@@ -95,4 +98,7 @@ never revert, push again, redeploy or start a fix on your own.
 
 Run within t-epic's session, t-epic invokes this only once the epic has
 shipped and its caller has explicitly said to push; what this skill asks or
-shows the human goes to that caller through t-epic's stop report.
+shows the human goes to that caller through t-epic's stop report. Invoked
+instead by a session that stands in for the human and says it is delegated by
+`<caller>`, that session plays the human's part: end your turn with the question
+and wait to be resumed, never asking through a question tool.

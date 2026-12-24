@@ -102,3 +102,20 @@ Push without asking once the project's full verification passed on the exact
 sha: check that `git log origin/main..<sha>` holds only verified, shipped
 commits, then `git push origin <sha>:main`, that sha and never the branch tip.
 A push that is a one-way door asks first.
+
+## Live checks
+
+A push is not done until its live checks are. After every push to main, yours or
+one the human made, find each shipped epic it carried whose archive,
+`.epics/<title>/releases/<commit>/`, has no `live.md`, and for each, one after
+another, launch a fresh background subagent: "Invoke t-live, delegated by lead,
+for epic <title> at <commit>, which is already pushed." It pushes nothing then,
+waits for the deploy and runs only the checks the approved spec holds.
+
+- A check that changes anything in production needs the human's word: a spec
+  that has one goes to them before you approve it.
+- For each check that fails, file a bug in the tracker with what was seen, trace
+  it as above, and tell the human at once. Never revert, redeploy or fix it
+  without agreeing the task.
+- For a check not run, tell the human why and what would let it run. Never
+  report an epic as working while one of its checks failed or was not run.

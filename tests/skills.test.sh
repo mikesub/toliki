@@ -1332,6 +1332,29 @@ else
   nok "the lead's parallel rules drifted, or the check missed a loosened copy:$missing"
 fi
 
+# After every push the lead runs the live checks of each epic it carried, and
+# t-live pushes nothing when the upstream already holds the epic, so it cannot
+# send commits the lead did not release. Pass case: the agent and t-live. Stop
+# cases: a lead that checks only its own pushes, one that reports an unchecked
+# epic as working, and a t-live that pushes regardless.
+CHECK_RULES=('After every push to main, yours or one the human made, find each shipped epic it carried whose archive, `.epics/<title>/releases/<commit>/`, has no `live.md`'
+  '"Invoke t-live, delegated by lead, for epic <title> at <commit>, which is already pushed."'
+  'A check that changes anything in production needs the human'"'"'s word: a spec that has one goes to them before you approve it'
+  'Never revert, redeploy or fix it without agreeing the task'
+  'Never report an epic as working while one of its checks failed or was not run')
+LIVE_PUSHED=('When it already contains the epic, `git -C <main> merge-base --is-ancestor <commit> <that hash>`, push nothing, since main may hold commits nobody released, and go on to the deploy'
+  'Invoked instead by a session that stands in for the human and says it is delegated by `<caller>`, that session plays the human'"'"'s part')
+sed 's/, yours or one the human made,/ you made,/' "$A" >"$TMP/lead-own-push.flat"
+sed 's/ Never report an epic as working while one of its checks failed or was not run\.//' "$A" >"$TMP/lead-claims.flat"
+sed 's/, push nothing, since main may hold commits nobody released, and go on/, go on/' "$V" >"$TMP/live-pushes-again.flat"
+if has_all "$A" "${CHECK_RULES[@]}" && has_all "$V" "${LIVE_PUSHED[@]}" &&
+  ! has_all "$TMP/lead-own-push.flat" "${CHECK_RULES[@]}" && ! has_all "$TMP/lead-claims.flat" "${CHECK_RULES[@]}" &&
+  ! has_all "$TMP/live-pushes-again.flat" "${LIVE_PUSHED[@]}"; then
+  ok_test "the lead runs the live checks after every push, and t-live never pushes past a released epic"
+else
+  nok "the lead's live checks or t-live's already-pushed case drifted, or the check missed a loosened copy"
+fi
+
 # The lead traces a bug in shipped work to the epic whose review let it
 # through and records it in the task. Pass case: the agent. Stop cases: a copy
 # that may guess the epic, and one that lets the trace hold up the fix.
