@@ -216,7 +216,7 @@ cd <worktree> && <command> > <worktree>/.epics/<title>/verification.log 2>&1
 | `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines, its `Excluded:` lines, and a full review's `Requirement` lines last |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
 | `ship.md` | ship: `Accepted:` lines, including those t-epic writes, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
-| `epic-log.md` | t-epic: an append-only log of its decisions, guard values, baseline, triages, code rounds, problems and stops |
+| `epic-log.md` | t-epic: an append-only log of its decisions, guard values, baseline, triages, code rounds, problems and stops, with the time and skills version of each phase |
 | `live.md` | live: in the archive `<main>/.epics/<title>/releases/<commit>/`, the push, the deploy and each live check's result |
 
 Every handover distinguishes completed work from proposals, open questions,

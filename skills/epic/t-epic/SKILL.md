@@ -32,6 +32,7 @@ goes in as the contract's `Baseline:` line, and a stop, the done report aside,
 as the first two lines of its stop report.
 
 ```text
+Time: <start | stop | resume | before | after> <skill and mode, or "epic">; <UTC time>; skills <commit | unknown>
 Decision: <what was asked> -> <the answer>; by <caller | recommendation>
 Guard: <before | after> <skill and mode>; change <fingerprint> spec <spec-hash>; main <guard hash>
 Triage: round <n>; fix <IDs>; defer <IDs>
@@ -42,6 +43,15 @@ Problem: <skill and mode>; <what failed> -> <what the phase did instead>
 ```sh
 { git -C <main> status --porcelain --untracked-files=all; git -C <main> diff --binary --no-ext-diff --no-textconv HEAD; } | git -C <main> hash-object --stdin
 ```
+
+The `Time:` lines let a later look back measure the work, so no gate reads them
+and a missing one stops nothing. Append one as the log's first line, right
+before each stop's lines so the log still ends at the stop, when an answer
+resumes you, before and after each delegated phase, and before t-ship, whose end
+the archive shows, with the time from `date -u +%Y-%m-%dT%H:%M:%SZ`, never from
+memory. `<commit>` is the `commit=` value in the `.toliki-install` file of this
+skill's own directory, or `unknown` without one, read again for each line since
+the skills can be updated while an epic runs.
 
 ## Stops
 

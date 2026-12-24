@@ -1226,6 +1226,24 @@ else
   nok "the full review's coverage rule drifted, or the check missed a loosened copy"
 fi
 
+# t-epic logs when each phase ran and which release of the skills ran it, from
+# the clock and the install marker, and no gate depends on those lines. Pass
+# case: t-epic. Stop cases: a copy that lets the time come from memory, and one
+# that makes a missing line a stop.
+TIME_RULES=('Time: <start | stop | resume | before | after> <skill and mode, or "epic">; <UTC time>; skills <commit | unknown>'
+  'no gate reads them and a missing one stops nothing'
+  'right before each stop'"'"'s lines so the log still ends at the stop'
+  'with the time from `date -u +%Y-%m-%dT%H:%M:%SZ`, never from memory'
+  'the `commit=` value in the `.toliki-install` file of this skill'"'"'s own directory, or `unknown` without one')
+sed 's/, never from memory//' "$E" >"$TMP/time-guessed.flat"
+sed 's/ and a missing one stops nothing//' "$E" >"$TMP/time-gates.flat"
+if has_all "$E" "${TIME_RULES[@]}" && ! has_all "$TMP/time-guessed.flat" "${TIME_RULES[@]}" &&
+  ! has_all "$TMP/time-gates.flat" "${TIME_RULES[@]}" && grep -q "printf 'source=%s.ncommit=%s" "$ROOT/setup.sh"; then
+  ok_test "t-epic logs each phase's time and skills release, and no gate depends on it"
+else
+  nok "t-epic's time lines drifted, or the check missed a loosened copy"
+fi
+
 # One defect is often one instance of a mistake made in several places: the
 # reviewer searches the whole change for the others and gives each its own ID,
 # so triage, disputes and acceptances still work per finding; the coder fixes
