@@ -23,11 +23,11 @@ usage() {
 Usage: ./setup.sh
 
 Installs the local epic skills (t-spec, t-architect, t-code, t-review, t-ship,
-t-live, t-epic) and the standalone t-scan from this checkout's committed HEAD
-into ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex), as copies, and
-the lead agent into ~/.claude/agents (Claude Code) and ~/.codex/agents (Codex). Uncommitted changes
-are not installed: commit, then re-run to release. Removes copies of skills and
-agents that no longer exist.
+t-live, t-epic) and the standalone t-scan and t-audit from this checkout's
+committed HEAD into ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex),
+as copies, and the lead agent into ~/.claude/agents (Claude Code) and
+~/.codex/agents (Codex). Uncommitted changes are not installed: commit, then
+re-run to release. Removes copies of skills and agents that no longer exist.
 
 It reports what it changed and the steps only you can do; it exits non-zero
 while any of those steps is left.

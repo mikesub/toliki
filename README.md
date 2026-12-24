@@ -111,6 +111,25 @@ and files at most five tasks in the project's issue tracker, labelled
 schedule it: to run it weekly, have your own scheduler start your agent CLI in
 the repository with that command.
 
+## A security audit
+
+`/t-audit` stands apart too. It reads the code on the remote's main branch for
+security holes, against the project's own `SECURITY.md` (at the root or in
+`docs/`): what it protects, the rules that must hold and the risks you accepted.
+Each audit rechecks the open findings of the last one, reads what changed since,
+then goes through the rules and the places untrusted input enters, the one read
+longest ago first. It is a code review, not a penetration test: it attacks
+nothing, contacts no running system and changes no code.
+
+Everything it learns goes in the project's issue tracker: an unclaimed task
+labelled `security` for each finding, with how it can be exploited and the fix,
+one marked unproven for each suspicion only a test could settle, and a closed
+task labelled `security-audit` that records what the audit read and learned, for
+the next one to continue from. To accept a finding, close its task as declined
+and later audits stop raising it. When outsiders can read the tracker, or the
+project's instructions keep holes out of it, the audit files nothing and puts it
+all in its answer, as `/t-audit dry run` does. Schedule it the same way as t-scan.
+
 ## How an epic runs
 
 - **t-spec** agrees requirements with you, its recommended answers listed as
@@ -179,7 +198,7 @@ cd toliki
 ./setup.sh
 ```
 
-[setup.sh](setup.sh) installs each skill, t-scan included, as a self-contained copy of this
+[setup.sh](setup.sh) installs each skill, t-scan and t-audit included, as a self-contained copy of this
 checkout's **committed** `HEAD` into `~/.claude/skills` (Claude Code) and
 `~/.agents/skills` (Codex). It also installs the [lead agent](agents/lead.md)
 as `~/.claude/agents/lead.md` and, generated from the same file,

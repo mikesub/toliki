@@ -11,10 +11,11 @@ decides on its own recommendations, stopping only at escalations. On the human's
 word after shipping, t-live pushes main and runs the approved live checks. The
 agent does the Git work with the plain `git` commands the contract and skills
 spell out. One agent, `agents/lead.md`, is a lead session that drives t-epic as
-its caller. One standalone skill outside the workflow, `skills/t-scan`, scans a
-repository and files maintenance tasks; it follows no epic contract, and
-scheduling it is the user's own setup. There is no orchestrator script, helper
-script, daemon, host, database or npm dependency.
+its caller. Two standalone skills stand outside the workflow: `skills/t-scan`
+scans a repository and files maintenance tasks, and `skills/t-audit` reads its
+code for security holes and files what it finds. They follow no epic contract,
+and scheduling them is the user's own setup. There is no orchestrator script,
+helper script, daemon, host, database or npm dependency.
 
 ## Read what the change touches
 

@@ -57,7 +57,7 @@ git -C "$REPO" add -A
 git -C "$REPO" commit -q -m "Fixture release"
 commit() { git -C "$REPO" add -A && git -C "$REPO" commit -q -m "$1"; }
 
-SKILLS="t-architect t-code t-epic t-live t-review t-scan t-ship t-spec"
+SKILLS="t-architect t-audit t-code t-epic t-live t-review t-scan t-ship t-spec"
 OUT=""
 RC=0
 setup() { # home, args...
