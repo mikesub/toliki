@@ -118,8 +118,10 @@ security holes, against the project's own `SECURITY.md` (at the root or in
 `docs/`): what it protects, the rules that must hold and the risks you accepted.
 Each audit rechecks the open findings of the last one, reads what changed since,
 then goes through the rules and the places untrusted input enters, the one read
-longest ago first. It is a code review, not a penetration test: it attacks
-nothing, contacts no running system and changes no code.
+longest ago first. It also asks who can write the stored data that privileged
+code acts on, and what each failure path gives away. It is a code review, not a
+penetration test: it attacks nothing, contacts no running system and changes no
+code.
 
 Everything it learns goes in the project's issue tracker: an unclaimed task
 labelled `security` for each finding, with how it can be exploited and the fix,
@@ -134,9 +136,9 @@ all in its answer, as `/t-audit dry run` does. Schedule it the same way as t-sca
 
 - **t-spec** agrees requirements with you, its recommended answers listed as
   assumptions, writes the live checks to run after deploy, states the feature's
-  real use (who, what scale, which inputs are trusted, what data must not be
-  lost), notes in a short code map where the change meets the existing code, and
-  creates branch `epic/<title>` in a worktree at `worktrees/<repo>/<title>`, in
+  real use (who, what scale, which inputs are trusted, who can write the stored
+  data it acts on, what data must not be lost), notes in a short code map where
+  the change meets the existing code, and creates branch `epic/<title>` in a worktree at `worktrees/<repo>/<title>`, in
   a shared folder beside the main checkout (`~/code/app` ->
   `~/code/worktrees/app/<title>`).
 - **t-architect** (optional) proposes a design for discussion.

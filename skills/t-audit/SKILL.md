@@ -75,6 +75,12 @@ verified, a payment or action that can be repeated, a secret or personal data in
 logs, the client or the repository, a workflow an outsider can steer, and an
 agent whose tools outside content can steer.
 
+Stored data is input too. For each stored field that a service, job, webhook or
+agent tool acts on with more rights than the user, trace who can write it,
+through the access rules and every other writer. Ask also what each failure path
+gives away: a fallback that returns a wider credential, more access or a skipped
+check is a hole, even when a test expects it.
+
 A finding needs its whole path, confirmed by reading: who the attacker is, what
 they send, each step to the harm as `file:line`, and why nothing on the way stops
 it. Then try to disprove it: look for the check in the middleware, the database

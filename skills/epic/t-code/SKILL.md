@@ -29,9 +29,10 @@ work is done. A requirement that proves ambiguous while you design goes to the
 human as a question, not into an interpretation.
 
 Implement the settled scope, staging each new file when you create it. Follow an
-agreed architecture, and raise meaningful deviations for discussion. Do not
-build or test for a case the statement of real use in
-`spec.md` excludes; one you notice goes into the summary as a known limitation.
+agreed architecture, and raise meaningful deviations for discussion. Hold to the
+contract's rules on rights and failures. Do not build or test for a case the
+statement of real use in `spec.md` excludes; one you notice goes into the
+summary as a known limitation.
 Never weaken tests to make the result pass or refactor unrelated code.
 
 If the user authorizes parallel coders, give them independent units with

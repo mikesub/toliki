@@ -39,6 +39,15 @@ skip only generated files, once you have read what generates them. If you cannot
 finish, stop without writing a round and say what is left: a partial review
 never passes for a full one.
 
+Hold the change to the contract's rules on rights and failures, and in a check
+hold the delta to them. For each stored field that code with more rights than
+the user acts on, find who can write it: trace it to the access rules and every
+other writer, even outside the diff and whatever the spec calls trusted. When
+the change lets more people write a field, find the code that already acts on
+it. For each failure path, name what the caller gets. A test that expects unsafe
+behavior is no proof that it is right: report the behavior as the finding and
+name the test in its fix.
+
 A repair check or rebase check starts from the `From:` key in its brief, which
 must be the change key of the last round in `review.md`, on its `Change key:`
 line, and both that round's saved diff and yours must hash to their keys;

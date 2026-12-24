@@ -206,6 +206,21 @@ output reaches the log, so a failure in an earlier one leaves no trace there:
 cd <worktree> && ( <command> ) > <worktree>/.epics/<title>/verification.log 2>&1
 ```
 
+## Rights and failures
+
+Each of these holes looks safe in the step that makes it, so every change holds
+to both rules:
+
+- Stored data is only as trusted as whoever can write it; coming from the
+  project's own database proves nothing. Code that acts on it with more rights
+  than the user, such as a service, job, webhook or agent tool, first checks
+  that an id, path, URL or date in it is one its writer was entitled to set,
+  before using it to read, change, delete, send or spend. This holds for a
+  change that adds such code and for one that lets more people write what such
+  code already acts on.
+- A failure never gives more than success would: no fallback returns a wider or
+  longer-lived credential, more access or a skipped check.
+
 ## Handover ownership
 
 | File | Owner and purpose |

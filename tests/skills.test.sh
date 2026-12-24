@@ -23,7 +23,8 @@ set -euo pipefail
 # phase takes its favoured choice, with one list of what stays the human's and
 # one of what t-epic settles in their place;
 # t-spec writes assumptions; findings need a real path and are judged against
-# the spec's statement of real use. Nothing but t-live drives a browser: the
+# the spec's statement of real use; stored data is traced to its writers and no
+# failure gives more than success. Nothing but t-live drives a browser: the
 # spec carries live checks that only look or act inside the app, a
 # requirement a check names may pass review as live, and t-live alone pushes,
 # never forced, and runs only the steps written. The lead agent is generic and
@@ -1132,6 +1133,59 @@ else
   nok "real use drifted:$missing"
 fi
 
+# Stored data is only as trusted as whoever can write it, and a failure never
+# gives more than success. The contract alone states both rules; t-code and
+# t-review point at them, t-review asks the questions that find a breach, in a
+# check's delta too, and t-spec names the writers of stored data. Pass case: the
+# four files. Stop cases: a contract that covers only a change that adds the
+# privileged code, one that lets a failure give more, a t-review that stays
+# inside the diff, takes the spec's word, skips the delta, or lets a test excuse
+# the behavior, a t-spec that names no writer, a t-code without the pointer, and
+# a t-code or t-review that restates a rule.
+RIGHTS_CONTRACT=('Stored data is only as trusted as whoever can write it; coming from the project'"'"'s own database proves nothing'
+  'first checks that an id, path, URL or date in it is one its writer was entitled to set, before using it to read, change, delete, send or spend'
+  'and for one that lets more people write what such code already acts on'
+  'A failure never gives more than success would: no fallback returns a wider or longer-lived credential, more access or a skipped check')
+RIGHTS_REVIEW=('Hold the change to the contract'"'"'s rules on rights and failures, and in a check hold the delta to them'
+  'trace it to the access rules and every other writer, even outside the diff and whatever the spec calls trusted'
+  'When the change lets more people write a field, find the code that already acts on it'
+  'For each failure path, name what the caller gets'
+  'A test that expects unsafe behavior is no proof that it is right: report the behavior as the finding and name the test in its fix')
+RIGHTS_SPEC='For stored data the change starts to act on, or lets someone new write, name who can write it, as the access rules and the code show, instead of calling it trusted'
+RIGHTS_CODE='Hold to the contract'"'"'s rules on rights and failures'
+restates_rights() { grep -qF -e 'only as trusted as' -e 'A failure never gives more' -e 'no fallback returns' "$1"; }
+rights_contract_ok() { has_all "$1" "${RIGHTS_CONTRACT[@]}"; }
+rights_review_ok() { has_all "$1" "${RIGHTS_REVIEW[@]}" && ! restates_rights "$1"; }
+rights_spec_ok() { has_all "$1" "$RIGHTS_SPEC"; }
+rights_code_ok() { has_all "$1" "$RIGHTS_CODE" && ! restates_rights "$1"; }
+C="$PROSE/EPIC-CONTRACT.md"
+S="$PROSE/t-spec/SKILL.md"
+sed 's/ and for one that lets more people write what such code already acts on//' "$C" >"$TMP/rights-contract-one-way.flat"
+sed 's/ A failure never gives more than success would:[^.]*\.//' "$C" >"$TMP/rights-contract-fallback.flat"
+sed 's/, even outside the diff and whatever the spec calls trusted//' "$R" >"$TMP/rights-review-diff-only.flat"
+sed 's/ and whatever the spec calls trusted//' "$R" >"$TMP/rights-review-trusts-spec.flat"
+sed 's/, and in a check hold the delta to them//' "$R" >"$TMP/rights-review-full-only.flat"
+sed 's/ A test that expects unsafe behavior is no proof[^.]*\.//' "$R" >"$TMP/rights-review-test-excuses.flat"
+{ cat "$R"; printf ' Stored data is only as trusted as whoever can write it.\n'; } >"$TMP/rights-review-restates.flat"
+sed 's/, name who can write it, as the access rules and the code show, instead of calling it trusted/, say whether it is trusted/' "$S" >"$TMP/rights-spec-trusts.flat"
+sed "s/ Hold to the contract's rules on rights and failures\.//" "$T" >"$TMP/rights-code-silent.flat"
+{ cat "$T"; printf ' A failure never gives more than success would.\n'; } >"$TMP/rights-code-restates.flat"
+missing=""
+rights_contract_ok "$C" || missing="$missing [contract]"
+rights_review_ok "$R" || missing="$missing [t-review]"
+rights_spec_ok "$S" || missing="$missing [t-spec]"
+rights_code_ok "$T" || missing="$missing [t-code]"
+for copy in "$TMP"/rights-*.flat; do
+  kind="${copy##*/rights-}"
+  "rights_${kind%%-*}_ok" "$copy" && missing="$missing [loosened copy ${kind%.flat} passed]"
+done
+grep -qF 'who can write the stored data it acts on' "$TMP/prose/README.md" || missing="$missing [README: real use]"
+if [[ -z "$missing" ]]; then
+  ok_test "stored data is traced to its writers, no failure gives more, and only the contract states the rules"
+else
+  nok "the rights and failures rules drifted, or the check missed a loosened copy:$missing"
+fi
+
 # An answer that settles behavior is also a numbered requirement, so a full
 # review owes it a Requirement line; a red baseline that is this epic's to fix
 # is recorded in the spec, which the approval covers, and is no stop; a baseline whose
@@ -1430,6 +1484,9 @@ AUDIT_RULES=('Fix nothing and attack nothing' 'ask no question'
   'An accepted risk covers only what it says'
   'record each rule it dropped or loosened and each risk it newly accepts'
   'its findings count, its coverage does not'
+  'Stored data is input too'
+  'trace who can write it, through the access rules and every other writer'
+  'a fallback that returns a wider credential, more access or a skipped check is a hole, even when a test expects it'
   'A finding needs its whole path, confirmed by reading' 'Then try to disprove it'
   'is a suspicion, never a finding' 'Mark a suspicion as unproven in its title'
   'search the text of all open and closed tasks, whatever their label'
@@ -1446,8 +1503,10 @@ sed 's/ Then try to disprove it//' "$TMP/audit.flat" >"$TMP/audit-guesses.flat"
 sed 's/ is a suspicion, never a finding/ is a finding/' "$TMP/audit.flat" >"$TMP/audit-suspects.flat"
 sed 's/, whatever their label//' "$TMP/audit.flat" >"$TMP/audit-refiles.flat"
 sed 's/, its coverage does not//' "$TMP/audit.flat" >"$TMP/audit-unfinished.flat"
+sed 's/ and every other writer//' "$TMP/audit.flat" >"$TMP/audit-one-writer.flat"
+sed 's/, even when a test expects it//' "$TMP/audit.flat" >"$TMP/audit-test-excuses.flat"
 missing=""
-for copy in fixes publishes syncs contacts credentials guesses suspects refiles unfinished; do
+for copy in fixes publishes syncs contacts credentials guesses suspects refiles unfinished one-writer test-excuses; do
   has_all "$TMP/audit-$copy.flat" "${AUDIT_RULES[@]}" && missing="$missing [loosened copy $copy passed]"
 done
 [[ "$(sed -n 1,2p "$AUDIT")" == "$(printf -- '---\nname: t-audit')" ]] || missing="$missing [frontmatter name]"
