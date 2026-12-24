@@ -63,3 +63,4 @@ and create, change and sync nothing.
 End with the commit scanned, each task filed with its ID, or written out in a
 dry run, findings left out by the limit of five in one line each, and what you
 could not check and why. When nothing is worth filing, file nothing and say so.
+Never end with a question or an offer: nobody may be there to answer.

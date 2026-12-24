@@ -1272,7 +1272,7 @@ SCAN_RULES=('Fix nothing' 'ask no question'
   'Never put a secret, personal data or an unfixed vulnerability in a task or the report'
   'One failure is not a flaky test' 'Pick at most five'
   'Search open and closed tasks for each: skip one already filed, and one a human declined'
-  'Leave it unclaimed' 'never force or resolve it' 'create, change and sync nothing')
+  'Never end with a question or an offer' 'Leave it unclaimed' 'never force or resolve it' 'create, change and sync nothing')
 sed 's/Never edit, commit, push, switch branches or start a fix, and never/Never/' "$TMP/scan.flat" >"$TMP/scan-fixes.flat"
 sed 's/Pick at most five, the/Pick the/' "$TMP/scan.flat" >"$TMP/scan-uncapped.flat"
 sed 's/create, change and sync nothing/create nothing/' "$TMP/scan.flat" >"$TMP/scan-syncs.flat"

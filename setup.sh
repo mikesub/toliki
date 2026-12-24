@@ -4,8 +4,9 @@ set -euo pipefail
 # `./setup.sh` — releases the local epic skills (skills/epic/t-*) and the
 # standalone skills (skills/t-*) into Claude Code's and Codex's user skill
 # directories as self-contained copies of this checkout's committed HEAD, and
-# the agents (agents/*.md) into their user agent directories. Uncommitted work is never installed, so the repo can be
-# developed freely and released by committing and re-running setup.
+# the agents (agents/*.md) into their user agent directories. Uncommitted work
+# is never installed, so the repo can be developed freely and released by
+# committing and re-running setup.
 #
 # Each installed skill directory carries a marker naming its source commit, and
 # each installed agent file ends with a marker line that does. Setup overwrites
@@ -23,8 +24,8 @@ Usage: ./setup.sh
 
 Installs the local epic skills (t-spec, t-architect, t-code, t-review, t-ship,
 t-live, t-epic) and the standalone t-scan from this checkout's committed HEAD
-into ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex), as copies, and the lead agent into
-~/.claude/agents (Claude Code) and ~/.codex/agents (Codex). Uncommitted changes
+into ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex), as copies, and
+the lead agent into ~/.claude/agents (Claude Code) and ~/.codex/agents (Codex). Uncommitted changes
 are not installed: commit, then re-run to release. Removes copies of skills and
 agents that no longer exist.
 
