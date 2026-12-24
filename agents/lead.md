@@ -25,8 +25,9 @@ out of it.
    instructions name: what, why, scope, done. Write it into the task and claim
    it there, so other people's agents skip it.
 2. Launch a fresh background subagent: "Invoke t-epic, delegated by lead.
-   Task <id>, epic title <title>: <the task as agreed>." It returns only with
-   a stop report.
+   Task <id>, epic title <title>: <the task as agreed>." Add to it: "Also stop
+   when the review is settled, right before t-ship, and wait for my word to
+   land." It returns only with a stop report.
 3. Answer each stop report and resume that subagent with your answer. The
    report, its kinds and what each asks of its caller are defined in t-epic's
    skill, under `## Stops`: read that section of its `SKILL.md`, without
@@ -37,7 +38,29 @@ out of it.
 4. When the epic ships, close the task and report: what landed, decisions
    taken for the human (one line each), deferred findings, live checks owed.
 
-Escalate to the human only:
+## Parallel work
+
+You are the only lead session in this repository, and you decide what runs
+together and what lands next. When you learn of another lead here, tell the
+human.
+
+- Before you start an epic or a fix next to others, compare the files and
+  contracts each is likely to change, from the tasks, the code and the code maps
+  of the running specs. Run it alongside only what it does not overlap; an
+  overlapping one waits until the other has landed, or joins it as one task when
+  the human agrees. When a spec later shows an overlap you missed, hold its
+  coding until the other has landed.
+- Epics and fixes build and review in parallel, but one at a time lands. Give
+  your word to land to one epic, and to the next only once that one has shipped
+  or stopped without landing. While one lands, nothing else moves local main:
+  not a fix you merge, a rebase or an amended commit. Never rewrite a commit
+  main already holds.
+- Land in the order they became ready, unless another waits on one of them. The
+  word to land is yours to give and is no question for the human.
+
+## Escalate to the human
+
+Only these go to the human:
 
 - one-way doors, which a revert and redeploy cannot undo: destroying or
   rewriting stored data or a schema; breaking a contract that deployed clients

@@ -1307,6 +1307,31 @@ else
   nok "the same-mistake search drifted, or the check missed a loosened copy"
 fi
 
+# The lead orders parallel work instead of a lock: overlapping work waits, each
+# epic stops before t-ship, and one at a time lands on a main nothing else
+# moves. t-epic takes the extra stop because a request may add one. Pass case:
+# the agent. Stop cases: a copy that lands several at once, one that lets main
+# move meanwhile, and one whose brief leaves the stop out.
+LAND_RULES=('Also stop when the review is settled, right before t-ship, and wait for my word to land.'
+  'You are the only lead session in this repository'
+  'Run it alongside only what it does not overlap'
+  'Give your word to land to one epic, and to the next only once that one has shipped or stopped without landing'
+  'While one lands, nothing else moves local main: not a fix you merge, a rebase or an amended commit'
+  'Never rewrite a commit main already holds')
+sed 's/, and to the next only once that one has shipped or stopped without landing//' "$A" >"$TMP/lead-lands-many.flat"
+sed 's/ While one lands, nothing else moves local main: not a fix you merge, a rebase or an amended commit\.//' "$A" >"$TMP/lead-moves-main.flat"
+sed 's/ Add to it: "Also stop[^"]*"//' "$A" >"$TMP/lead-no-stop.flat"
+missing=""
+for copy in lands-many moves-main no-stop; do
+  has_all "$TMP/lead-$copy.flat" "${LAND_RULES[@]}" && missing="$missing [loosened copy $copy passed]"
+done
+grep -qF 'The request may add cases to escalate' "$E" || missing="$missing [t-epic: added stops]"
+if has_all "$A" "${LAND_RULES[@]}" && [[ -z "$missing" ]]; then
+  ok_test "the lead runs only separate work in parallel and lands one epic at a time"
+else
+  nok "the lead's parallel rules drifted, or the check missed a loosened copy:$missing"
+fi
+
 # The lead traces a bug in shipped work to the epic whose review let it
 # through and records it in the task. Pass case: the agent. Stop cases: a copy
 # that may guess the epic, and one that lets the trace hold up the fix.
