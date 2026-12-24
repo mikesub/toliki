@@ -444,7 +444,7 @@ fi
 # block that holds it. A fresh sh, without pipefail, plays the agent's shell,
 # and stand-ins play the verification command; one that kills itself plays a
 # run a timeout kills.
-run_line="$(grep -E '^cd <worktree> && <command> ' "$BUNDLE/EPIC-CONTRACT.md" || true)"
+run_line="$(grep -E '^cd <worktree> && \( <command> \) ' "$BUNDLE/EPIC-CONTRACT.md" || true)"
 RUN="$(printf '%s\n' "$run_line" | sed -e 's|<worktree>|"$1"|g' -e 's|<title>|demo|g' -e 's|<command>|"$2"|g')"
 status_of() { local rc=0; sh -c "$1" sh "$2" "$3" >"$TMP/run.out" 2>&1 || rc=$?; echo "$rc"; }
 stand_in="$TMP/stand-in"
@@ -495,6 +495,30 @@ if [[ "$no_cd" != 0 && "$killed" != 0 && "$echoed" == 0 ]] && grep -q '^exit [1-
   ok_test "a failed cd or a killed run is not green, where an echoed status exits 0"
 else
   nok "a failed cd exited $no_cd, a killed run $killed, an echoed killed run $echoed"
+fi
+
+# A verification command of several joined with && logs all of them. Pass case:
+# both parts' output is in the log, and so is a first part's that fails, with
+# its own status and the second never run. Stop case: the same chain without
+# the parentheses logs only its last part.
+printf '#!/bin/sh\necho first\n' >"$stand_in/first"
+printf '#!/bin/sh\necho first-broke\nexit 4\n' >"$stand_in/first-fails"
+printf '#!/bin/sh\necho second\n' >"$stand_in/second"
+chmod +x "$stand_in/first" "$stand_in/first-fails" "$stand_in/second"
+chain() { # first part: the contract's run with <command> a chain of two
+  printf '%s\n' "$run_line" | sed -e 's|<worktree>|"$1"|g' -e 's|<title>|demo|g' -e "s|<command>|\"\$2/$1\" \&\& \"\$2/second\"|g"
+}
+both="$(status_of "$(chain first)" "$repo" "$stand_in")"
+both_log="$(tr '\n' ' ' <"$log")"
+early="$(status_of "$(chain first-fails)" "$repo" "$stand_in")"
+early_log="$(tr '\n' ' ' <"$log")"
+bare="$(status_of "$(chain first | sed -e 's/( //' -e 's/ )//')" "$repo" "$stand_in")"
+bare_log="$(tr '\n' ' ' <"$log")"
+if [[ "$both" == 0 && "$both_log" == 'first second ' && "$early" == 4 && "$early_log" == 'first-broke ' &&
+  "$bare" == 0 && "$bare_log" == 'second ' ]]; then
+  ok_test "a verification command of several parts logs every part and keeps the failing one's status"
+else
+  nok "a chained verification exited $both/$early/$bare and logged '$both_log' '$early_log' '$bare_log'"
 fi
 
 # Resume after landing: ship.md is written just before the fast-forward, and a

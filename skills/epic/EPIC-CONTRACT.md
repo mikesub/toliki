@@ -199,10 +199,12 @@ Only the command's own exit status counts, so a run whose status came from
 anything else is not green: a pipe takes its last command's status, and
 `<command> | tail` exits 0 when the command fails. For long output, redirect it
 rather than pipe it, which leaves the status the command's own, and read the
-log afterwards in a separate command:
+log afterwards in a separate command. Keep the parentheses: a full verification
+command is often several joined with `&&`, and without them only the last one's
+output reaches the log, so a failure in an earlier one leaves no trace there:
 
 ```sh
-cd <worktree> && <command> > <worktree>/.epics/<title>/verification.log 2>&1
+cd <worktree> && ( <command> ) > <worktree>/.epics/<title>/verification.log 2>&1
 ```
 
 ## Handover ownership
