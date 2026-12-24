@@ -1333,8 +1333,7 @@ fi
 # full review round that leaves one out, and ship's step 1 takes a requirement
 # the last full review leaves out for unmet, needing an acceptance. The specs
 # here number their requirements as a list and mark a withdrawn one in its
-# words; a spec written before numbering has no numbers, so its review, whose
-# lines cite the requirements' words, neither fails nor needs them.
+# words; t-review refuses a spec that has no numbers.
 REQUIREMENT="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Requirement ' || true)"
 requirement() { # n, status, evidence
   fill "$REQUIREMENT" n="$1" "met | unmet | unproven | live=$2" "the test or file:line that shows it, the finding ID, or the live check=$3"
@@ -1362,7 +1361,6 @@ unaccepted_requirements() { # spec.md, review.md, ship.md
 reqs="$TMP/requirements"
 mkdir -p "$reqs"
 printf '# Saved searches\n\n1. A search can be saved under a name.\n2. Saved searches survive a restart.\n3. Withdrawn: a saved search can be exported.\n4. A saved search can be deleted.\n' >"$reqs/spec.md"
-printf '# Saved searches\n\nA search can be saved under a name and survives a restart.\n' >"$reqs/legacy.md"
 {
   round 1 'full review' - base1 "$K1"
   finding R1 blocker open
@@ -1389,18 +1387,12 @@ cp "$reqs/short.md" "$reqs/short-checked.md"
   finding R1 blocker resolved
   requirement 4 met 'walked through /searches'
 } >>"$reqs/short-checked.md"
-{
-  round 1 'full review' - base1 "$K1"
-  requirement 'A search can be saved under a name' met 'tests/save.test.js:12'
-  requirement 'it survives a restart' met 'tests/restart.test.js:8'
-} >"$reqs/legacy-review.md"
 
 # Pass cases: a full review with a line for each numbered requirement, the
 # withdrawn one aside, passes t-epic's round check, and still covers the change
-# for ship after a check that repeats none; so does a pre-numbering spec's.
+# for ship after a check that repeats none.
 if [[ -n "$REQUIREMENT" ]] && full_round_ok "$reqs/complete.md" "$reqs/spec.md" "$K1" &&
-  [[ -z "$(unlisted "$reqs/spec.md" "$reqs/checked.md")" ]] &&
-  full_round_ok "$reqs/legacy-review.md" "$reqs/legacy.md" "$K1"; then
+  [[ -z "$(unlisted "$reqs/spec.md" "$reqs/checked.md")" ]]; then
   ok_test "a full review with a line per numbered requirement passes, a withdrawn one aside"
 else
   nok "t-epic's round check or ship's step 1 refused a full review that lists every requirement"

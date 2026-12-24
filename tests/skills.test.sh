@@ -417,32 +417,30 @@ else
 fi
 
 # Requirements are numbered for good, so later phases cite them: t-spec numbers
-# requirements and acceptance criteria and never reuses or renumbers one, and a
-# review of an older spec without numbers still gives a line per requirement.
+# requirements and acceptance criteria and never reuses or renumbers one, and
+# the reviewer refuses a spec without them.
 missing=""
 for phrase in 'Number the requirements and acceptance criteria in one sequence' 'so later phases cite them by number' \
   'Once the spec is handed over, a number is never reused or renumbered: a later change adds numbers or marks one withdrawn'; do
   grep -qF -- "$phrase" "$PROSE/t-spec/SKILL.md" || missing="$missing [t-spec: $phrase]"
 done
-grep -qF 'for a spec written before requirements were numbered, give one for each requirement you identify, citing its words in place of `<n>`' \
-  "$PROSE/t-review/SKILL.md" || missing="$missing [t-review: unnumbered spec]"
+grep -qF 'When it has no numbered requirements, no statement of real use or no live checks section, stop without writing a round and say what is missing' \
+  "$PROSE/t-review/SKILL.md" || missing="$missing [t-review: incomplete spec]"
 if [[ -z "$missing" ]]; then
-  ok_test "requirements are numbered for good, and an unnumbered spec still gets its lines"
+  ok_test "requirements are numbered for good, and an incomplete spec is not reviewed"
 else
   nok "requirement numbering drifted:$missing"
 fi
 
 # Nothing in spec, code, review or ship drives a browser or starts the app:
 # the reviewer runs the tests that exercise the change, rates behavior no test
-# proves and no live check names as a major, and reviews an older spec that
-# still has a Walk-through: line with tests as the evidence and nothing live.
+# proves and no live check names as a major.
 # Only t-live drives a browser. Stop cases: no other skill, the contract or the
 # README still has a walk-through to run, a login for the reviewer, or the
 # reviewer's could-not-exercise stop.
 R="$PROSE/t-review/SKILL.md"
 missing=""
 for phrase in 'required behavior that no test proves and no live check names' 'citing its evidence' \
-  'A spec with a `Walk-through:` line and no live checks, written before they existed, is reviewed with tests as the evidence and nothing live' \
   'Run the tests that exercise the change yourself' \
   'Never edit code, tests, the index or Git history' 'Recompute the change key after writing'; do
   grep -qF -- "$phrase" "$R" || missing="$missing [t-review: $phrase]"
@@ -459,14 +457,13 @@ for file in "$TMP/prose/README.md" "$PROSE/README.md" "$PROSE/EPIC-CONTRACT.md" 
 done
 grep -o '[^.]*real browser[^.]*' "$TMP/prose/README.md" | grep -qv 't-live' && missing="$missing [README: a real browser outside t-live]"
 for file in "$PROSE/EPIC-CONTRACT.md" "$PROSE"/t-*/SKILL.md "$TMP/prose/README.md" "$PROSE/README.md"; do
-  [[ "$file" == "$R" ]] && continue
   grep -qF 'Walk-through' "$file" && missing="$missing [${file#"$TMP/prose/"}: Walk-through]"
 done
 grep -qF 'a harness that can drive a real browser; without one, every check is recorded as not run' "$TMP/prose/README.md" ||
   missing="$missing [README: browser for t-live]"
 grep -qF 'It drives no browser' "$TMP/prose/README.md" || missing="$missing [README: review drives no browser]"
 if [[ -z "$missing" ]]; then
-  ok_test "nothing but t-live drives a browser, and an older spec's walk-through is reviewed on tests"
+  ok_test "nothing but t-live drives a browser, and no walk-through is left"
 else
   nok "in-workflow browser work came back:$missing"
 fi
@@ -1088,8 +1085,7 @@ REVIEW_RULES=('minor: a defect on an unlikely but reachable path whose harm is c
   'An unmet or unproven requirement, a test that does not count and a finding against the spec cite their own evidence instead'
   'A case whose trigger the spec'"'"'s statement of real use excludes, or that no current caller or entry point reaches, gets no severity and is not a finding: record it as the contract'"'"'s `Excluded:` line, so every case you considered and dropped is on record'
   'List those you met while reviewing; do not go looking for more'
-  'report a major finding against the spec, citing the statement and the `file:line`; fixing it changes the spec, so it reaches the human'
-  'Review a spec written before the statement of real use existed as before: nothing is excluded, and a finding needs no path')
+  'report a major finding against the spec, citing the statement and the `file:line`; fixing it changes the spec, so it reaches the human')
 review_rules_ok() {
   has_all "$1" "${REVIEW_RULES[@]}" && ! grep -qF 'minor: a contained defect on an unlikely path' "$1" &&
     ! grep -qF 'a caller the spec names' "$1"
@@ -1211,6 +1207,23 @@ if lead_ok "$A" && [[ -z "$missing" ]]; then
   ok_test "the lead agent is generic, answers stops by t-epic's definition and keeps one-way doors for the human"
 else
   nok "the lead agent drifted, or the check missed a loosened copy:$missing"
+fi
+
+# An epic gets one full review, so it reads every changed file or writes no
+# round, and a partial review cannot pass for a full one. Pass case: t-review.
+# Stop cases: a copy that may skip any file, and one that writes a round anyway.
+FULL_RULES=('This is normally the epic'"'"'s only full pass'
+  'read the change in every one, with enough of the code around it to judge it, and do not stop at the first serious defect'
+  'You may skip only generated files, once you have read what generates them'
+  'If you cannot finish, stop without writing a round and say what is left: a partial review never passes for a full one'
+  'in a full review naming each generated file you skipped')
+sed 's/You may skip only generated files, once you have read what generates them/You may skip files/' "$R" >"$TMP/skips.flat"
+sed 's/stop without writing a round and say what is left/write the round anyway/' "$R" >"$TMP/partial.flat"
+if has_all "$R" "${FULL_RULES[@]}" && ! has_all "$TMP/skips.flat" "${FULL_RULES[@]}" &&
+  ! has_all "$TMP/partial.flat" "${FULL_RULES[@]}"; then
+  ok_test "a full review reads every changed file or writes no round"
+else
+  nok "the full review's coverage rule drifted, or the check missed a loosened copy"
 fi
 
 # One defect is often one instance of a mistake made in several places: the
