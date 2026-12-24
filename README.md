@@ -96,6 +96,16 @@ spec was at fault. Search the tracker for those lines before changing t-review.
 In Claude Code, start it with `claude --agent lead`. Codex loads it as a custom
 agent, which it can spawn but not start a session as.
 
+## A maintenance scan
+
+`/t-scan` stands apart from the epic workflow. Run in any repository, it looks
+for stale docs, dead code, and flaky or slowing CI on the remote's main branch,
+and files at most five tasks in the project's issue tracker, labelled
+`maintenance` and unclaimed, for you to agree or decline. It never changes code.
+`/t-scan dry run` writes the tasks out and files nothing. Toliki does not
+schedule it: to run it weekly, have your own scheduler start your agent CLI in
+the repository with that command.
+
 ## How an epic runs
 
 - **t-spec** agrees requirements with you, its recommended answers listed as
@@ -162,7 +172,7 @@ cd toliki
 ./setup.sh
 ```
 
-[setup.sh](setup.sh) installs each skill as a self-contained copy of this
+[setup.sh](setup.sh) installs each skill, t-scan included, as a self-contained copy of this
 checkout's **committed** `HEAD` into `~/.claude/skills` (Claude Code) and
 `~/.agents/skills` (Codex). It also installs the [lead agent](agents/lead.md)
 as `~/.claude/agents/lead.md` and, generated from the same file,

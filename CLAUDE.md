@@ -11,8 +11,10 @@ decides on its own recommendations, stopping only at escalations. On the human's
 word after shipping, t-live pushes main and runs the approved live checks. The
 agent does the Git work with the plain `git` commands the contract and skills
 spell out. One agent, `agents/lead.md`, is a lead session that drives t-epic as
-its caller. There is no orchestrator script, helper script, daemon, host,
-database or npm dependency.
+its caller. One standalone skill outside the workflow, `skills/t-scan`, scans a
+repository and files maintenance tasks; it follows no epic contract, and
+scheduling it is the user's own setup. There is no orchestrator script, helper
+script, daemon, host, database or npm dependency.
 
 ## Read what the change touches
 
@@ -39,7 +41,7 @@ into an extra gate or change behavior merely to match it.
 1. Inspect the worktree and preserve unrelated edits. Make the smallest
    coherent change; keep existing exit-code contracts.
 2. Skills stay harness-neutral: no skill or the contract names a specific
-   agent CLI (a test enforces this). In this repo each skill directory links
+   agent CLI (a test enforces this). In this repo each epic skill directory links
    the shared `EPIC-CONTRACT.md`; keep that link rather than a copy here
    (setup resolves it when it installs), and never copy skills into target
    projects.

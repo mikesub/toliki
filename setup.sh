@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# `./setup.sh` — releases the local epic skills (skills/epic/t-*) into Claude
-# Code's and Codex's user skill directories as self-contained copies of this
-# checkout's committed HEAD, and the agents (agents/*.md) into their user agent
-# directories. Uncommitted work is never installed, so the repo can be
+# `./setup.sh` — releases the local epic skills (skills/epic/t-*) and the
+# standalone skills (skills/t-*) into Claude Code's and Codex's user skill
+# directories as self-contained copies of this checkout's committed HEAD, and
+# the agents (agents/*.md) into their user agent directories. Uncommitted work is never installed, so the repo can be
 # developed freely and released by committing and re-running setup.
 #
 # Each installed skill directory carries a marker naming its source commit, and
@@ -22,8 +22,8 @@ usage() {
 Usage: ./setup.sh
 
 Installs the local epic skills (t-spec, t-architect, t-code, t-review, t-ship,
-t-live, t-epic) from this checkout's committed HEAD into ~/.claude/skills (Claude Code)
-and ~/.agents/skills (Codex), as copies, and the lead agent into
+t-live, t-epic) and the standalone t-scan from this checkout's committed HEAD
+into ~/.claude/skills (Claude Code) and ~/.agents/skills (Codex), as copies, and the lead agent into
 ~/.claude/agents (Claude Code) and ~/.codex/agents (Codex). Uncommitted changes
 are not installed: commit, then re-run to release. Removes copies of skills and
 agents that no longer exist.
@@ -79,8 +79,8 @@ if ! COMMIT="$(git -C "$ROOT" rev-parse --verify -q HEAD)"; then
   exit 1
 fi
 ok "installing from $(git -C "$ROOT" log -1 --format='%h %s' HEAD)"
-if [[ -n "$(git -C "$ROOT" status --porcelain --untracked-files=all -- skills/epic)" ]]; then
-  warn "uncommitted changes under skills/epic are not installed — commit them to release"
+if [[ -n "$(git -C "$ROOT" status --porcelain --untracked-files=all -- skills)" ]]; then
+  warn "uncommitted changes under skills are not installed — commit them to release"
 fi
 if [[ -n "$(git -C "$ROOT" status --porcelain --untracked-files=all -- agents)" ]]; then
   warn "uncommitted changes under agents are not installed — commit them to release"
@@ -89,16 +89,18 @@ fi
 # Export HEAD's skills, then resolve each skill's link to the shared contract
 # into a self-contained copy carrying the marker.
 mkdir -p "$STAGE/head" "$STAGE/skills"
-git -C "$ROOT" archive --format=tar HEAD -- skills/epic | tar -x -C "$STAGE/head"
+git -C "$ROOT" archive --format=tar HEAD -- skills | tar -x -C "$STAGE/head"
 PUBLISHED=" "
-for item in "$STAGE/head/skills/epic"/t-*; do
+EPIC_SKILLS=0
+for item in "$STAGE/head/skills/epic"/t-* "$STAGE/head/skills"/t-*; do
   [[ -f "$item/SKILL.md" ]] || continue
   name="$(basename "$item")"
+  case "$item" in "$STAGE/head/skills/epic"/*) EPIC_SKILLS=$((EPIC_SKILLS + 1)) ;; esac
   PUBLISHED="$PUBLISHED$name "
   cp -RL "$item" "$STAGE/skills/$name"
   printf 'source=%s\ncommit=%s\n' "$ROOT" "$COMMIT" > "$STAGE/skills/$name/$MARKER"
 done
-if [[ "$PUBLISHED" == " " ]]; then
+if [[ $EPIC_SKILLS -eq 0 ]]; then
   blocked "HEAD has no skills/epic/t-* skills — is this a complete checkout?"
   exit 1
 fi

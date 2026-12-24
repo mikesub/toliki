@@ -57,7 +57,7 @@ git -C "$REPO" add -A
 git -C "$REPO" commit -q -m "Fixture release"
 commit() { git -C "$REPO" add -A && git -C "$REPO" commit -q -m "$1"; }
 
-SKILLS="t-architect t-code t-epic t-live t-review t-ship t-spec"
+SKILLS="t-architect t-code t-epic t-live t-review t-scan t-ship t-spec"
 OUT=""
 RC=0
 setup() { # home, args...
@@ -67,9 +67,11 @@ setup() { # home, args...
   OUT="$(HOME="$home" bash "$REPO/setup.sh" "$@" 2>&1)" || RC=$?
 }
 assert_installed() { # skill dir, label
-  local name
+  local name src
   for name in $SKILLS; do
-    if [[ -d "$1/$name" && ! -L "$1/$name" ]] && diff -r -x .toliki-install "$REPO/skills/epic/$name" "$1/$name" >/dev/null; then
+    src="$REPO/skills/epic/$name"
+    [[ -d "$src" ]] || src="$REPO/skills/$name"
+    if [[ -d "$1/$name" && ! -L "$1/$name" ]] && diff -r -x .toliki-install "$src" "$1/$name" >/dev/null; then
       ok_test "$2 $name is a copy of the release"
     else
       nok "$2 $name is not a copy of the release"
@@ -119,7 +121,7 @@ printf '\nonly committed changes are released\n'
 printf '\nWork in progress.\n' >> "$REPO/skills/epic/t-spec/SKILL.md"
 setup "$H"
 assert_eq "an uncommitted edit does not block" "$RC" 0
-assert_contains "warns that the edit is not installed" "$OUT" "uncommitted changes under skills/epic are not installed"
+assert_contains "warns that the edit is not installed" "$OUT" "uncommitted changes under skills are not installed"
 assert_not_contains "the installed copy keeps the release" "$(cat "$H/.claude/skills/t-spec/SKILL.md")" "Work in progress."
 commit "Refine t-spec"
 setup "$H"
@@ -175,6 +177,28 @@ setup "$H"
 assert_eq "exits non-zero" "$RC" 1
 assert_contains "reports the agent" "$OUT" "agents/lead.md needs frontmatter with a description and a name that matches its file name"
 assert_absent "installs nothing" "$H/.claude"
+git -C "$REPO" revert --no-edit HEAD >/dev/null
+
+printf '\na standalone skill is released and retired like the others, and never stands in for the epic skills\n'
+H="$TMP/standalone"
+setup "$H"
+assert_absent "the standalone skill carries no epic contract" "$H/.claude/skills/t-scan/EPIC-CONTRACT.md"
+printf '\nWork in progress.\n' >> "$REPO/skills/t-scan/SKILL.md"
+setup "$H"
+assert_contains "warns that a standalone edit is not installed" "$OUT" "uncommitted changes under skills are not installed"
+assert_not_contains "the installed standalone skill keeps the release" "$(cat "$H/.claude/skills/t-scan/SKILL.md")" "Work in progress."
+git -C "$REPO" checkout -q -- skills/t-scan
+git -C "$REPO" rm -rq skills/t-scan
+commit "Retire t-scan"
+setup "$H"
+assert_absent "removes the retired standalone skill" "$H/.claude/skills/t-scan"
+assert_exists "keeps the epic skills" "$H/.claude/skills/t-code/SKILL.md"
+git -C "$REPO" revert --no-edit HEAD >/dev/null
+git -C "$REPO" rm -rq skills/epic
+commit "Lose the epic skills"
+setup "$H"
+assert_eq "a release without epic skills is refused" "$RC" 1
+assert_exists "and removes nothing" "$H/.claude/skills/t-code/SKILL.md"
 git -C "$REPO" revert --no-edit HEAD >/dev/null
 
 printf '\nskills removed from the release are removed; other content stays\n'
