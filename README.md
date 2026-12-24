@@ -129,7 +129,9 @@ the repository with that command.
   use rules out, or no caller reaches, is listed as excluded rather than rated,
   and t-epic's report lists every one. For each defect it searches the whole
   change for the same mistake and reports every instance, and a repair fixes
-  them together.
+  them together. What was only tried against a fake, such as a database right or
+  a vendor's reply, is not met until a test or a live check runs it for real,
+  unless you approved leaving it out, and what only ship can see is left to ship.
 - **t-ship** makes one commit, re-verifies it, and fast-forwards local `main`
   (`--ff-only`) only when the review's fingerprint still matches the change, or
   you explicitly accept unreviewed code. It then archives the handovers and

@@ -1181,7 +1181,8 @@ owns EPIC-CONTRACT.md 'From: change <fingerprint> spec <spec-hash>'
 owns EPIC-CONTRACT.md 'Base: <commit>'
 owns EPIC-CONTRACT.md 'Change key: change <fingerprint> spec <spec-hash>'
 owns EPIC-CONTRACT.md '<ID> <blocker | major | minor> <open | resolved | carried>: <file:line> <claim in one line>'
-owns EPIC-CONTRACT.md 'Requirement <n>: <met | unmet | unproven | live>; <the test or file:line that shows it, the finding ID, or the live check>'
+owns EPIC-CONTRACT.md 'Requirement <n>: <met | unmet | unproven | live | ship>; <the test or file:line that shows it, the finding ID, the live check, or what ship must check>'
+owns EPIC-CONTRACT.md 'Checked: requirement <n>; commit <commit>; <the evidence>'
 owns EPIC-CONTRACT.md 'L<k>: requirements <numbers>'
 owns EPIC-CONTRACT.md 'Live checks: none'
 owns EPIC-CONTRACT.md 'Live environment: <staging | production>; <where it is>; <how to tell a deploy has finished>'
@@ -1360,7 +1361,7 @@ fi
 # words; t-review refuses a spec that has no numbers.
 REQUIREMENT="$(code_line "$BUNDLE/EPIC-CONTRACT.md" 'Requirement ' || true)"
 requirement() { # n, status, evidence
-  fill "$REQUIREMENT" n="$1" "met | unmet | unproven | live=$2" "the test or file:line that shows it, the finding ID, or the live check=$3"
+  fill "$REQUIREMENT" n="$1" "met | unmet | unproven | live | ship=$2" "the test or file:line that shows it, the finding ID, the live check, or what ship must check=$3"
 }
 numbered() { grep -E '^[0-9]+\. ' "$1" | grep -vi withdrawn | sed -E 's/^([0-9]+)\..*/\1/' || true; }
 last_full() { # review.md: the last round whose mode is full review

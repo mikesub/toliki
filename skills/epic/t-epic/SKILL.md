@@ -86,11 +86,11 @@ Why escalated: <one-way door | no favourite | spec meaning | integrity | blocked
     ambiguous requirement, a finding against its statement of real use, or a
     requirement left unmet. It needs the caller's approval and a refreshed
     approved copy (step 1).
-- `integrity`: a check that guards the work failed. The main checkout's state
-  changed, a reviewer moved the change key, `spec.md` no longer matches the
-  approved copy, a review round is void, or the contract names the stop as one
-  that reports a refusal or a broken invariant, t-ship's stops included. Revert
-  nothing and show what differs.
+- `integrity`: a check that guards the work failed. The epic's own files changed
+  in the main checkout, a reviewer moved the change key, `spec.md` no longer
+  matches the approved copy, a review round is void, or the contract names the
+  stop as one that reports a refusal or a broken invariant, t-ship's stops
+  included. Revert nothing and show what differs.
 - `blocked`: nothing you may decide moves the epic. Only the caller can act,
   such as to log in, this session cannot launch subagents, or the full
   verification stays red as step 2 describes.
@@ -107,11 +107,11 @@ wait for it to finish before the next step. Its brief names the skill to invoke,
 that it is delegated by t-epic, the epic title, `<main>`, `<worktree>`, the
 mode, and the keys or finding IDs that mode needs, and nothing else: never pass
 a subagent's report, `code.md`, `epic-log.md` or your own reading of the code to
-a reviewer. Name the coder `coder-<title>` and resume it by name for later
-code work while the harness keeps its context; otherwise launch a fresh coder,
-which resumes from the handovers. Every review round gets a fresh reviewer, resumed only within its
-round. When this session cannot launch subagents, stop as blocked; never run
-t-code or t-review yourself.
+a reviewer. Name the coder `coder-<title>` and resume it by name for later code
+work while the harness keeps its context; otherwise launch a fresh coder, which
+resumes from the handovers. Every review round gets a fresh reviewer, resumed
+only within its round. When this session cannot launch subagents, stop as
+blocked; never run t-code or t-review yourself.
 
 When a subagent returns the questions it answered on its own recommendation, log
 each answer it took as a `Decision:` line by recommendation; when you would have
@@ -120,12 +120,18 @@ is, within the same round, but an answer that would change `spec.md` still goes
 to the caller. When a subagent stops with a question unanswered, take your
 recommended answer to each, log it, and resume that subagent with the answers,
 saying whose each is; a question that is an escalation above goes to the caller
-first. Stop as integrity, reverting nothing, when the main checkout's state
-changed, when a reviewer moved the change key, or when `spec.md` no longer
-matches the approved copy; show the caller that difference and continue only
-once they approve it. Log each problem a subagent returns as a `Problem:` line:
-a problem is no stop by itself, and it never makes a failed check pass or a void
-round count. After every review round, confirm from its round lines its mode, a
+first. When the guard's `main` hash moved, list what is changed there with `git
+-C <main> status --porcelain --untracked-files=all`. A listed path that the
+change touches (`git -C <worktree> diff --name-only <base>`) or that `spec.md`
+or `code.md` names means a subagent may have worked in the wrong checkout, and
+so does a list you cannot tell apart; any other is another session's work: log
+it as a `Problem:` line with the paths and carry on. Stop as integrity,
+reverting nothing, when the epic's own files changed in the main checkout, when
+a reviewer moved the change key, or when `spec.md` no longer matches the
+approved copy; show the caller that difference and continue only once they
+approve it. Log each problem a subagent returns as a `Problem:` line: a problem
+is no stop by itself, and it never makes a failed check pass or a void round
+count. After every review round, confirm from its round lines its mode, a
 check's `From:` key, a `Change key:` equal to the one you computed before
 launching it, a saved diff that hashes to that key, and in a full review a
 `Requirement` line for every numbered requirement in `spec.md`, each `live` line

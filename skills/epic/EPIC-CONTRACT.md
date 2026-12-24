@@ -42,12 +42,11 @@ These stay the human's and are never taken on a recommendation:
   explicit ask: no recommendation, the spec phase's or the runner's, lets a
   check take a step it does not describe or an action that reaches another
   person or an external system;
-- every stop that reports a refusal or a broken invariant rather than a
-  choice: t-ship's stops (untracked files, unrelated commits, squash consent,
-  a stale or missing review, Git refusing), a reviewer that is not
-  independent, a moved change key, a void review round, a change in the main
-  checkout's state, `spec.md` differing from the approved copy, and a title
-  collision.
+- every stop that reports a refusal or a broken invariant rather than a choice:
+  t-ship's stops (untracked files, unrelated commits, squash consent, a stale or
+  missing review, Git refusing), a reviewer that is not independent, a moved
+  change key, a void review round, a change to the epic's own files in the main
+  checkout, `spec.md` differing from the approved copy, and a title collision.
 
 These no phase takes on its own recommendation either. Run by hand they are the
 human's; under t-epic, t-epic settles each on its own recommendation, as its
@@ -217,7 +216,7 @@ cd <worktree> && ( <command> ) > <worktree>/.epics/<title>/verification.log 2>&1
 | `verification.log` | code and ship: the output of the latest full verification run, t-epic's baseline included, which each run replaces |
 | `review.md` | review: one round per review, each opening with its round lines, then its findings and unmet requirements as finding lines, its `Excluded:` lines, and a full review's `Requirement` lines last |
 | `reviewed-<fingerprint>.diff` | review: the exact change each round judged |
-| `ship.md` | ship: `Accepted:` lines, including those t-epic writes, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
+| `ship.md` | ship: `Accepted:` lines, including those t-epic writes, a `Checked:` line for each requirement the review left to ship, the landed `Commit:` with its `Verified:` line, a `Left uncopied:` line for each ignored path left behind |
 | `epic-log.md` | t-epic: an append-only log of its decisions, guard values, baseline, triages, code rounds, problems and stops, with the time and skills version of each phase |
 | `live.md` | live: in the archive `<main>/.epics/<title>/releases/<commit>/`, the push, the deploy and each live check's result |
 
@@ -289,33 +288,49 @@ Excluded: <trigger> -> <consequence>; <the real-use statement that excludes it, 
 
 A full review ends with one line per numbered requirement in `spec.md`, one
 marked withdrawn aside; checks do not repeat them. `unmet` always has a blocker
-finding and `unproven` a major one. The evidence a requirement needs follows
-its kind, which the reviewer judges. Behavior is what the code does and when,
+finding and `unproven` a major one. The evidence a requirement needs follows its
+kind, which the reviewer judges. Behavior is what the code does and when,
 anything shown or done only under a condition included. Required behavior is
 `met` only on a test that counts: one that runs the code and fails when the
-behavior breaks, faking an external system as the project's tests do. A test
-that reads source text, or that repeats a constant, a
-string or a prompt's wording, counts for nothing and is not written, unless the
-spec asks for that value to be pinned. Appearance, a fixed look, wording or
-layout, is `met` on a test that renders it where the project's tests render,
-and otherwise on the code cited as `file:line`. A removal is `met` on the diff
-that removes the thing, cited as the `file:line` it left, and is owed no test
-that it stays gone. Code cited as `file:line` alone otherwise makes `met` only
-a requirement that describes no runtime behavior, a constraint such as adding
-no dependency. `live` cites the
+behavior breaks, faking an external system as the project's tests do. A fake
+shows only this code's side, though. A requirement that also depends on how a
+real system behaves, such as SQL, database rights, a vendor's replies, or a
+sandbox, proxy or memory limit, is `met` on a test that runs against that system
+or a local copy with the project's own schema, roles and limits. When it was
+only faked or read, it is `live` when a live check names it, `met` with `never
+run against <system>` in its evidence when a `Not checked live:` line lists it
+and a test with the fake passes, and otherwise `unproven`. A test that reads
+source text, or that repeats a constant, a string or a prompt's wording, counts
+for nothing and is not written, unless the spec asks for that value to be
+pinned. Appearance, a fixed look, wording or layout, is `met` on a test that
+renders it where the project's tests render, and otherwise on the code cited as
+`file:line`. A removal is `met` on the diff that removes the thing, cited as the
+`file:line` it left, and is owed no test that it stays gone. Code cited as
+`file:line` alone otherwise makes `met` only a requirement that describes no
+runtime behavior, a constraint such as adding no dependency. `live` cites the
 live check `L<k>` that names the requirement in `spec.md` and is written only
-for a requirement whose behavior shows only in the deployed app, or whose
-appearance no test renders, that the code
-implements and that no `Not checked live:` line lists; behavior a test could
-show is owed a test even when a check names it; it needs no finding and no
+for a requirement whose behavior shows only in the deployed app or against a
+real system no test runs against, or whose appearance no test renders, that the
+code implements and that no `Not checked live:` line lists; behavior a test
+could show is owed a test even when a check names it; it needs no finding and no
 acceptance, and the behavior is not proven until that check passes after deploy.
 A requirement listed `Not checked live:` is `met` only on a test and otherwise
 `unproven`. Code that does not implement the behavior is `unmet`, a requirement
-a test proves is `met` even when a check names it, and one no test proves and
-no check names is `unproven`:
+a test proves is `met` even when a check names it, and one no test proves and no
+check names is `unproven`. `ship` is only for a requirement the reviewer cannot
+judge because its evidence is the commit message, a handover the reviewer may
+not read, the full verification or something a person must do before landing,
+never for what the code does; it needs no finding, and ship checks it:
 
 ```text
-Requirement <n>: <met | unmet | unproven | live>; <the test or file:line that shows it, the finding ID, or the live check>
+Requirement <n>: <met | unmet | unproven | live | ship>; <the test or file:line that shows it, the finding ID, the live check, or what ship must check>
+```
+
+Ship clears each `ship` requirement in `ship.md` only on evidence it read
+itself, for the commit it lands; one without this line counts as unmet:
+
+```text
+Checked: requirement <n>; commit <commit>; <the evidence>
 ```
 
 Each acceptance is a line in `ship.md`:

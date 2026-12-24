@@ -29,9 +29,15 @@ This is normally the epic's only full pass: later checks judge only what a
 repair or a rebase changed, so a defect you miss here is likely to ship. Take
 the list of changed files from `git -C <worktree> diff --name-only <base>`, read
 the change in every one, with enough of the code around it to judge it, and do
-not stop at the first serious defect. You may skip only generated files, once
-you have read what generates them. If you cannot finish, stop without writing a
-round and say what is left: a partial review never passes for a full one.
+not stop at the first serious defect. Tests pass against fakes, so ask of each
+main path what happens for real: with real ids, owners and stored state; in
+callers the change did not touch, when it changes what they rely on; past a
+proxy's, client's or memory limit; when two run at once; when a reply is lost
+and the call is made again; and when a parent ends while what it started still
+runs. A defect found this way needs a path and a rating like any other. You may
+skip only generated files, once you have read what generates them. If you cannot
+finish, stop without writing a round and say what is left: a partial review
+never passes for a full one.
 
 A repair check or rebase check starts from the `From:` key in its brief, which
 must be the change key of the last round in `review.md`, on its `Change key:`
@@ -75,8 +81,10 @@ same defect. Rate each finding:
   proves and no live check names, or behavior a test could show that no test
   proves, even when a live check names it;
 - minor: a defect on an unlikely but reachable path whose harm is contained and
-  recoverable. Likelihood discounts only recoverable harm: lost data, a security
-  hole or corrupted stored state on any reachable path is never minor. A test
+  recoverable. Likelihood discounts only recoverable harm: lost data or work, a
+  security hole, corrupted stored state, money charged or still being spent
+  wrongly, a false message to a person or any other harm that cannot be undone
+  on any reachable path is never minor. A test
   the change adds that does not count as evidence is minor too, and its fix is
   to remove it.
 
@@ -111,7 +119,9 @@ each numbered requirement, citing its evidence. Judge each requirement's kind
 yourself, not from the coder's citation, and hold it to the evidence the
 contract gives that kind, so a requirement cited to a test the contract says
 counts for nothing has no test. Write `live` only where the contract allows it,
-and only after reading the code and finding the behavior implemented.
+and only after reading the code and finding the behavior implemented. Evidence
+you may not read is not missing: where the contract allows it, write `ship` and
+what ship must check, and report no finding for it.
 
 Recompute the change key after writing. If it changed, tell the human the
 review does not apply to the current code; never replace the recorded key.

@@ -147,7 +147,7 @@ for phrase in 'Spec, the caller'"'"'s gate' 'Run t-spec on the request without a
   'write each deferral, and your answer to each open decision in the handovers, as an `Accepted:` line by t-epic'"'"'s recommendation' \
   'Triage never accepts, defers or rejects a blocker or major; only step 5 and the spent code rounds below leave one unfixed' \
   'When they are spent, settle what follows on your recommendation' \
-  'when the main checkout'"'"'s state' 'moved the change key' \
+  'when the epic'"'"'s own files changed in the main checkout' 'moved the change key' \
   '`spec.md` no longer matches the approved copy' \
   'Otherwise the round is void: stop as integrity and ask the caller whether to run it again' \
   'A coder that stops after its two repair attempts you resume once more with the approach you recommend' \
@@ -717,7 +717,7 @@ ESCALATE=('You run the epic on your own for your caller: whoever invoked you, th
   'a one-way door, which a revert and a redeploy cannot undo, that the approved spec does not already state: destroying or rewriting stored data or a schema; breaking a contract that deployed clients still use; anything that goes public on push; a change to production data or configuration; a message to real people; a new third party that receives user data; pricing, credits, limits or refunds'
   'a choice that matters with no favoured option. One with no favourite that is cheap to change later you pick and log instead'
   'a change to the spec'"'"'s meaning: any change to `spec.md` after approval, an ambiguous requirement, a finding against its statement of real use, or a requirement left unmet. It needs the caller'"'"'s approval and a refreshed approved copy (step 1)'
-  '`integrity`: a check that guards the work failed. The main checkout'"'"'s state changed, a reviewer moved the change key, `spec.md` no longer matches the approved copy, a review round is void, or the contract names the stop as one that reports a refusal or a broken invariant, t-ship'"'"'s stops included. Revert nothing and show what differs'
+  '`integrity`: a check that guards the work failed. The epic'"'"'s own files changed in the main checkout, a reviewer moved the change key, `spec.md` no longer matches the approved copy, a review round is void, or the contract names the stop as one that reports a refusal or a broken invariant, t-ship'"'"'s stops included. Revert nothing and show what differs'
   '`blocked`: nothing you may decide moves the epic. Only the caller can act, such as to log in, this session cannot launch subagents, or the full verification stays red as step 2 describes'
   '`done`: the final report under Resume, ending with the line `Stop: done` alone'
   'The request may add cases to escalate. Nothing in it, and no recommendation, removes one'
@@ -867,7 +867,7 @@ HUMAN=('Where a phase would ask the human to choose and one option is favoured, 
   '- a dispute of a finding;'
   'what follows once t-epic'"'"'s two code rounds are spent'
   't-ship'"'"'s stops (untracked files, unrelated commits, squash consent, a stale or missing review, Git refusing)'
-  'a reviewer that is not independent, a moved change key, a void review round, a change in the main checkout'"'"'s state, `spec.md` differing from the approved copy, and a title collision'
+  'a reviewer that is not independent, a moved change key, a void review round, a change to the epic'"'"'s own files in the main checkout, `spec.md` differing from the approved copy, and a title collision'
   'put your proposed answer first marked as recommended when you lean one way')
 human_list_ok() { has_all "$1" "${HUMAN[@]}"; }
 sed 's/ squash consent,//' "$PROSE/EPIC-CONTRACT.md" >"$TMP/no-squash.flat"
@@ -976,7 +976,7 @@ fi
 LIVE_STATUS=('Write `live` only where the contract allows it, and only after reading the code and finding the behavior implemented'
   'major: a real defect on a plausible path, required behavior that no test proves and no live check names, or behavior a test could show that no test proves, even when a live check names it')
 live_status_ok() { has_all "$1" "${LIVE_STATUS[@]}"; }
-LIVE_CONTRACT=('`live` cites the live check `L<k>` that names the requirement in `spec.md` and is written only for a requirement whose behavior shows only in the deployed app, or whose appearance no test renders, that the code implements and that no `Not checked live:` line lists; behavior a test could show is owed a test even when a check names it'
+LIVE_CONTRACT=('`live` cites the live check `L<k>` that names the requirement in `spec.md` and is written only for a requirement whose behavior shows only in the deployed app or against a real system no test runs against, or whose appearance no test renders, that the code implements and that no `Not checked live:` line lists; behavior a test could show is owed a test even when a check names it'
   'it needs no finding and no acceptance, and the behavior is not proven until that check passes after deploy'
   'A requirement listed `Not checked live:` is `met` only on a test and otherwise `unproven`'
   'Code that does not implement the behavior is `unmet`, a requirement a test proves is `met` even when a check names it, and one no test proves and no check names is `unproven`')
@@ -1079,7 +1079,7 @@ fi
 # t-review. Stop cases: a copy with the old minor definition, and one without
 # the refusal of a finding that has no path.
 REVIEW_RULES=('minor: a defect on an unlikely but reachable path whose harm is contained and recoverable'
-  'Likelihood discounts only recoverable harm: lost data, a security hole or corrupted stored state on any reachable path is never minor'
+  'Likelihood discounts only recoverable harm: lost data or work, a security hole, corrupted stored state, money charged or still being spent wrongly, a false message to a person or any other harm that cannot be undone on any reachable path is never minor'
   'Follow each finding line with the triggering condition and its path: a sequence that a user, or any current caller or entry point in the code, can actually perform, citing `file:line` of the caller that reaches the defect today'
   'A trigger with no such path is not a finding'
   'An unmet or unproven requirement, a test that does not count and a finding against the spec cite their own evidence instead'
@@ -1090,7 +1090,7 @@ review_rules_ok() {
   has_all "$1" "${REVIEW_RULES[@]}" && ! grep -qF 'minor: a contained defect on an unlikely path' "$1" &&
     ! grep -qF 'a caller the spec names' "$1"
 }
-sed 's/minor: a defect on an unlikely but reachable path whose harm is contained and recoverable\. Likelihood discounts only recoverable harm: lost data, a security hole or corrupted stored state on any reachable path is never minor\./minor: a contained defect on an unlikely path./' \
+sed 's/minor: a defect on an unlikely but reachable path whose harm is contained and recoverable\. Likelihood discounts only recoverable harm: lost data or work, a security hole, corrupted stored state, money charged or still being spent wrongly, a false message to a person or any other harm that cannot be undone on any reachable path is never minor\./minor: a contained defect on an unlikely path./' \
   "$R" >"$TMP/old-minor.flat"
 sed 's/ A trigger with no such path is not a finding\.//' "$R" >"$TMP/no-path.flat"
 # The old path rule: only callers the spec names count, and a case dropped for
@@ -1242,6 +1242,43 @@ if has_all "$E" "${TIME_RULES[@]}" && ! has_all "$TMP/time-guessed.flat" "${TIME
   ok_test "t-epic logs each phase's time and skills release, and no gate depends on it"
 else
   nok "t-epic's time lines drifted, or the check missed a loosened copy"
+fi
+
+# What a fake cannot show is not met on a fake: the contract sends it to a real
+# run, a live check or an omission the human approved; the spec names each real
+# system; the reviewer asks what happens for real. What only ship can see is
+# `ship`, never for behavior, and lands only on ship's own Checked: line. The
+# main checkout stops the epic only over the epic's own files, or in doubt.
+# Pass case: the five files. Stop cases: the loosened copies below.
+REAL_CONTRACT=('A fake shows only this code'"'"'s side, though'
+  'is `met` on a test that runs against that system or a local copy with the project'"'"'s own schema, roles and limits'
+  'when a `Not checked live:` line lists it and a test with the fake passes, and otherwise `unproven`'
+  'never for what the code does; it needs no finding, and ship checks it'
+  'only on evidence it read itself, for the commit it lands; one without this line counts as unmet'
+  'a change to the epic'"'"'s own files in the main checkout')
+REAL_SHIP=('each `ship` line of the last full review has its `Checked:` line in `ship.md` for `<commit>`, written only after you read the evidence itself'
+  'One you cannot show is an unmet requirement')
+REAL_EPIC=('A listed path that the change touches (`git -C <worktree> diff --name-only <base>`) or that `spec.md` or `code.md` names means a subagent may have worked in the wrong checkout, and so does a list you cannot tell apart'
+  'log it as a `Problem:` line with the paths and carry on')
+REAL_REVIEW=('Tests pass against fakes, so ask of each main path what happens for real'
+  'A defect found this way needs a path and a rating like any other'
+  'Evidence you may not read is not missing: where the contract allows it, write `ship` and what ship must check, and report no finding for it')
+REAL_SPEC=('Name there each real system the change starts to use or uses in a new way'
+  'which is owed even when the section is `Live checks: none`')
+C="$PROSE/EPIC-CONTRACT.md" SH="$PROSE/t-ship/SKILL.md"
+sed 's/ and a test with the fake passes, and otherwise `unproven`/, and otherwise `met`/' "$C" >"$TMP/fake-met.flat"
+sed 's/, never for what the code does; it needs/; it needs/' "$C" >"$TMP/ship-behavior.flat"
+sed 's/ One you cannot show is an unmet requirement;/;/' "$SH" >"$TMP/ship-unchecked.flat"
+sed 's/, and so does a list you cannot tell apart//' "$E" >"$TMP/main-doubt.flat"
+missing=""
+for copy in fake-met ship-behavior; do has_all "$TMP/$copy.flat" "${REAL_CONTRACT[@]}" && missing="$missing [loosened copy $copy passed]"; done
+has_all "$TMP/ship-unchecked.flat" "${REAL_SHIP[@]}" && missing="$missing [loosened copy ship-unchecked passed]"
+has_all "$TMP/main-doubt.flat" "${REAL_EPIC[@]}" && missing="$missing [loosened copy main-doubt passed]"
+if has_all "$C" "${REAL_CONTRACT[@]}" && has_all "$SH" "${REAL_SHIP[@]}" && has_all "$E" "${REAL_EPIC[@]}" &&
+  has_all "$R" "${REAL_REVIEW[@]}" && has_all "$PROSE/t-spec/SKILL.md" "${REAL_SPEC[@]}" && [[ -z "$missing" ]]; then
+  ok_test "a fake proves no real system, ship checks what review cannot see, and only the epic's own files stop it"
+else
+  nok "the real-run, ship-check or main-checkout rules drifted, or the check missed a loosened copy:$missing"
 fi
 
 # One defect is often one instance of a mistake made in several places: the

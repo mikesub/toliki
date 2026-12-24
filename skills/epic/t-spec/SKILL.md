@@ -64,7 +64,12 @@ Add a short section headed `## Real use` stating who uses the feature and at
 what scale, where its inputs come from and which are trusted, whether anything
 runs concurrently, and what stored data must not be lost. Draft it from the
 request and the code, taking what they do not state as assumptions; the human
-approves it with the spec. Where the project's own instructions already state
+approves it with the spec. Name there each real system the change starts to use
+or uses in a new way, such as a database right, a vendor's API or a sandbox, and
+what was tried against it, since how it behaves is a fact to check and not to
+assume. Each requirement that depends on one needs a test that runs against it,
+a live check, or a `Not checked live:` line, which is owed even when the section
+is `Live checks: none`. Where the project's own instructions already state
 this, point to them and add only what this change adds. Add a short section
 headed `## Code map` with pointers to the existing code the change will meet,
 its entry points and existing patterns, each as `file:line` with one line on

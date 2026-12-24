@@ -20,18 +20,19 @@ read `spec.md`, `code.md` and `review.md`. If there is no change, report that
 there is nothing to ship. If a rebase is in progress, continue with step 3.
 
 1. Review. Check that `review.md` holds a current review of the current change
-   key, as the contract defines one, and handle a missing or stale review as
-   the contract requires. List the last round's finding lines marked `open`
-   or `carried`, unmet requirements included, each numbered requirement in
-   `spec.md` with no `Requirement` line in the last full review, which counts
-   as unmet, each `live` line that cites no live check in `spec.md` naming its
+   key, as the contract defines one, and handle a missing or stale review as the
+   contract requires. List the last round's finding lines marked `open` or
+   `carried`, unmet requirements included, each numbered requirement in
+   `spec.md` with no `Requirement` line in the last full review, which counts as
+   unmet, each `live` line that cites no live check in `spec.md` naming its
    requirement, or whose requirement a `Not checked live:` line lists, which
-   counts as unmet too, and any open decisions in the handovers; each needs an
-   `Accepted:` line in `ship.md` that still applies: the human's explicit
-   acceptance, or one by t-epic's recommendation, which never clears an unmet
-   requirement, the finding a `Requirement` line marks `unmet` included, or an
-   unreviewed change; `code.md` dispositions never clear a finding. Acceptances
-   t-epic recorded count; do not ask again.
+   counts as unmet too, each `ship` line of that review with nothing to check
+   named, which also counts as unmet, and any open decisions in the handovers;
+   each needs an `Accepted:` line in `ship.md` that still applies: the human's
+   explicit acceptance, or one by t-epic's recommendation, which never clears an
+   unmet requirement, the finding a `Requirement` line marks `unmet` included,
+   or an unreviewed change; `code.md` dispositions never clear a finding.
+   Acceptances t-epic recorded count; do not ask again.
 2. Commit. If `git -C <worktree> status --porcelain --untracked-files=all`
    lists untracked files, stop and ask the human to stage, move or ignore
    them. Commit every tracked edit, which is exactly what the fingerprint
@@ -62,6 +63,11 @@ there is nothing to ship. If a rebase is in progress, continue with step 3.
    - its change key has a current review or an `Accepted:` line for the
      unreviewed change, and every open finding, unmet requirement and open
      decision has a recorded acceptance;
+   - each `ship` line of the last full review has its `Checked:` line in
+     `ship.md` for `<commit>`, written only after you read the evidence itself:
+     the commit's message, the handover, this commit's green verification, or
+     the human's word that they did their part. One you cannot show is an unmet
+     requirement;
    - `git -C <main> branch --show-current` prints `main`.
 
    If verification fails, keep everything and report it for t-code; if the
